@@ -29,14 +29,14 @@ I've provided the project guidelines as a checklist in this README. This means t
 - [x] Create a repo using this template repo. Name your repo `STAT184F26_FP_Name1_Name2_Name3` where `Name#` is replaced with the first names of each team member.
   - [x] The owner of the repo should be `Stat184-Fall-2026-Section-3`. 
 - [x] Make sure that each team member has access to the repo.
-- [ ] Come up with a topic and set of research questions your team will explore.
-- [ ] Complete and submit your group's teamwork contract (available on Nov. 30th)
+- [x] Come up with a topic and set of research questions your team will explore.
+- [x] Complete and submit your group's teamwork contract (available on Nov. 30th)
 - [ ] Make a plan for your work. You should get your data sources and initial work plan approved by the end of class on Friday, Dec. 4.
-- [ ] Locate appropriate data sources for your project.
-  - [ ] Your main data source may __not__ be one that we used in class, nor be found in any R package, nor posted on Kaggle.com with accompanying analysis. Check out the following sources for inspiration:
-    - [ ] https://data.fivethirtyeight.com/
-    - [ ] https://cmustatistics.github.io/data-repository/
-  - [ ] You must have at least one supplementary data source to bring either more cases or more variables to your analysis.
+- [x] Locate appropriate data sources for your project.
+  - [x] Your main data source may __not__ be one that we used in class, nor be found in any R package, nor posted on Kaggle.com with accompanying analysis. Check out the following sources for inspiration:
+    - [x] https://data.fivethirtyeight.com/
+    - [x] https://cmustatistics.github.io/data-repository/
+  - [x] You must have at least one supplementary data source to bring either more cases or more variables to your analysis.
 - [ ] Read in your data and perform any necessary data wrangling and cleaning.
 - [ ] Conduct Exploratory Data Analysis.
 - [ ] Prepare a reproducible report.

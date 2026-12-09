@@ -4,8 +4,9 @@ library(tidyr)
 library(tidyverse)
 library(knitr)
 library(ggplot2)
+library(esquisse)
 
-qb_individual <- read.csv("MVP_QB_individual.csv") %>%
+qb_individual <- read.csv("data/MVP_QB_individual.csv") %>%
   select(!c(Age, Lg, G, X1D, Succ., Lng, Y.A, AY.A, Yds.1,QBR, Sk., ANY.A, RushSucc., RushLng))%>%
   rename(
     year = Year,
@@ -53,7 +54,7 @@ qb_individual <- read.csv("MVP_QB_individual.csv") %>%
   select(!c(pass_yds_points, pass_td_points, rushing_yds_points, rushing_td_points, int_points, sack_points, fumble_points))
   
   
-rb_individual <- read.csv("MVP_RB_individual.csv", header = TRUE, skip = 1) %>%
+rb_individual <- read.csv("data/MVP_RB_individual.csv", header = TRUE, skip = 1) %>%
   select(!c(Age, Lg, G, Succ., Lng, Tgt, Succ..1, Lng.1, Y.Tgt, RRTD)) %>%
   rename(
     year = Season,
@@ -79,12 +80,18 @@ rb_individual <- read.csv("MVP_RB_individual.csv", header = TRUE, skip = 1) %>%
     scrimmage_yds = YScm,
     fumbles = Fmb,
     approx_value = AV
-  )
+  ) %>%
+  mutate(
+    scrimmage_yds_points = scrimmage_yds * 0.1,
+    td_points = (receiving_td + rushing_td) * 6,
+    reception_points = receptions * 1,
+    fumble_points = fumbles * -1,
+    
+    total_points = scrimmage_yds_points + td_points + reception_points + fumble_points
+  ) %>%
+  select(!c(scrimmage_yds_points, td_points, reception_points, fumble_points))
   
-
-
-
-team_rankings <- read.csv("team_rankings.csv") %>%
+team_rankings <- read.csv("data/team_rankings.csv") %>%
   rename(
     year = Year,
     position = Pos,
@@ -101,4 +108,7 @@ team_rankings <- read.csv("team_rankings.csv") %>%
     games = Total.Games,
     wins = Wins,
     season_outcome = Playoff.Result..Round.reached.
+  ) %>%
+  mutate(
+    scrimmage_yds = team_passing_yds + team_rushing_yds
   )

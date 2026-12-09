@@ -35,9 +35,70 @@ qb_individual <- read.csv("MVP_QB_individual.csv") %>%
     rushing_first_downs = Rush1D,
     yds_per_carry = RushY.A,
     rushing_yds_per_game = RushY.G,
-    carries_per_game = RushA.G
-  )
+    carries_per_game = RushA.G,
+    fumbles = Fmb
+  ) %>%
+  mutate(
+    pass_yds_points = pass_yds * 0.04,
+    pass_td_points = pass_td * 4,
+    rushing_yds_points = rushing_yds * 0.1,
+    rushing_td_points = rushing_td * 6,
+    int_points = interceptions * -2,
+    fumble_points = fumbles * -1,
+    sack_points = sacks_taken * -0.5,
+    
+    total_points = pass_yds_points + pass_td_points + rushing_yds_points +
+      rushing_td_points + int_points + sack_points + fumble_points
+  ) %>%
+  select(!c(pass_yds_points, pass_td_points, rushing_yds_points, rushing_td_points, int_points, sack_points, fumble_points))
+  
   
 rb_individual <- read.csv("MVP_RB_individual.csv", header = TRUE, skip = 1) %>%
-  select(!c(Age, Lg, G, Succ., Lng, Tgt, Succ..1, Lng.1, Y.Tgt, RRTD))
-team_rankings <- read.csv("Team Rankings.xlsx - sportsref_download.csv")
+  select(!c(Age, Lg, G, Succ., Lng, Tgt, Succ..1, Lng.1, Y.Tgt, RRTD)) %>%
+  rename(
+    year = Season,
+    team = Team,
+    position = Pos,
+    games_started = GS,
+    carries = Att,
+    rushing_yds = Yds,
+    rushing_td = TD,
+    rushing_first_downs = X1D,
+    yds_per_carry = Y.A,
+    rushings_yds_per_game = Y.G,
+    carries_per_game = A.G,
+    receptions = Rec,
+    receiving_yds = Yds.1,
+    yds_per_reception = Y.R,
+    receiving_td = TD.1,
+    receiving_first_downs = X1D.1,
+    receptions_per_game = R.G,
+    catch_percentage = Ctch.,
+    touches = Touch,
+    yds_per_touch = Y.Tch,
+    scrimmage_yds = YScm,
+    fumbles = Fmb,
+    approx_value = AV
+  )
+  
+
+
+
+team_rankings <- read.csv("team_rankings.csv") %>%
+  rename(
+    year = Year,
+    position = Pos,
+    name = Player,
+    team = Team,
+    offense_points_rank = Offense.Rank..points.,
+    team_passing_td = Passing.TD,
+    team_passing_yds = Passing.Yards,
+    team_rushing_td = Rushing.TD,
+    team_rushing_yds = Rushing.Yards,
+    points_against = Points.Against,
+    defense_ppg_allowed = Def.PPG,
+    defense_points_rank = Defense.Rank..points.,
+    games = Total.Games,
+    wins = Wins,
+    season_outcome = Playoff.Result..Round.reached.
+  )

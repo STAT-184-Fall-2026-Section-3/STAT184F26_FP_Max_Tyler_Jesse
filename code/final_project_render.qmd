@@ -1,27 +1,44 @@
 ---
 title: "The Most Valuable MVP"
-author: "Jesse Coldren, Tyler Cornelius, and Max Craven"
-format: pdf
+author:
+  - "Jesse Coldren"
+  - "Tyler Cornelius"
+  - "Max Craven"
+date-modified: "Dec 11, 2026"
+format:
+  pdf:
+    toc: true
 editor: visual
+execute:
+  echo: false
+  warning: false
+  message: false
 ---
 
-## Quarto
+## Background
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+We are interested in determining who the most valuable NFL MVP since 2000 is. The Most Valuable Player award in the NFL is determined by a panel of 50 voters from the Associated Press. Members vote based on regular season performance only, and decide by their own interpretation of a player's season.
 
-## Running Code
+We will determine the most valuable MVP based on our own created metric. This metric is calculated by a combination of individual and team statistics, which are described in further detail below. We will also compare our metric to Pro Football Reference's Approximate Value (AV) metric, which assigns a number to a player based on their contribution to their team over a season.
 
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+## Methodology
+
+## Data Exploration
+
+## Results
+
+## Conclusion
+
+{{< pagebreak >}}
+
+## Code Appendix
 
 ```{r}
-1 + 1
+#| label: codeAppend
+#| ref-label: !expr knitr::all_labels()
+#| echo: true
+#| eval: false
+
 ```
 
-You can add options to executable code like this
-
-```{r}
-#| echo: false
-2 * 2
-```
-
-The `echo: false` option disables the printing of code (only output is displayed).
+## References

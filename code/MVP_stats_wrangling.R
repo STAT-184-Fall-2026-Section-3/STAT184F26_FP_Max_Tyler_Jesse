@@ -146,7 +146,7 @@ full_stats <- full_join(individual_stats, team_rankings, by = join_by(year, team
     percent_yds = scrimmage_yds / team_scrimmage_yds,
     # adjust rb yards and tds by matching means for position
     adj_percent_yds = if_else(position == "RB", percent_yds + 0.36, percent_yds),
-    adj_percent_tds = if_else(position == "RB", percent_tds + 0.31, percent_tds),
+    adj_percent_tds = if_else(position == "RB", percent_tds + 0.35, percent_tds),
     # use rank to give points 
     rank_yds = rank(adj_percent_yds), # players with greater % of yds and tds get more points
     rank_tds = rank(adj_percent_tds), 

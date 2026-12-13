@@ -15,6 +15,18 @@ execute:
   message: false
 ---
 
+```{r}
+#| label: load-packages
+
+# load packages for data visualization and data wrangling
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(tidyverse)
+library(kableExtra)
+library(knitr)
+```
+
 ## Background
 
 We are interested in determining who the most valuable NFL MVP since 2000 is. The Most Valuable Player award in the NFL is determined by a panel of 50 voters from the Associated Press. Members vote based on regular season performance only, and decide by their own interpretation of a player's season.
@@ -22,6 +34,73 @@ We are interested in determining who the most valuable NFL MVP since 2000 is. Th
 We will determine the most valuable MVP based on our own created metric. This metric is calculated by a combination of individual and team statistics, which are described in further detail below. We will also compare our metric to Pro Football Reference's Approximate Value (AV) metric, which assigns a number to a player based on their contribution to their team over a season.
 
 ## Methodology
+
+**Data Preparation**
+
+To start the process, we combined three data sets, two containing individual statistics for each player, separated by position, and another containing more general team statistics. Each data set was cleaned by removing unnecessary variables, renaming columns, and creating new variables that we could use for analysis. We then joined these data sets based on position, team, and season.
+
+**Individual Performance**
+
+To evaluate individual performance, we developed a point system similar to, but not identical to fantasy football point-per-reception scoring. With this system, players are rewarded for production, and penalized for things that negatively impact their team, like fumbles and interceptions.
+
+The following table describes the scoring system:
+
+```{r}
+#| label: tbl-scoring
+#| tbl-cap: "Individual Performance Scoring System"
+#| echo: false
+
+scoring <- data.frame(
+  Statistic = c(
+    "Passing Yard",
+    "Passing Touchdown",
+    "Rushing/Receiving Yard",
+    "Rushing/Receiving Touchdown",
+    "Reception",
+    "Interception",
+    "Fumble",
+    "Sack Taken"
+  ),
+  Points = c(0.04, 4, 0.1, 6, 1, -2, -1, -0.5)
+)
+
+kable(scoring)
+```
+
+Fantasy football was the inspiration, but we did not want to copy everything, so we added some extra changes, like using sacks taken, and fumbles instead of fumbles lost.
+
+The sum of these points give us a individual performance score for each player, providing us with an initial measure of value based on production.
+
+**Team Performance**
+
+Even though individual stats are very important with a question like ours, they do not fully represent how much a player contributes to their team's success. To account for this, we incorporated more statistics into our metric:
+
+- Percentage of the team's offensive yards contributed by the player
+
+- Percentage of the team's offensive touchdowns contributed by the player
+
+- Average points allowed per game by the team's defense
+
+The offensive stats measure how dependent a team's offensive success was on its MVP. A player with a higher percentage is more valuable in our metric.
+
+In the NFL, and football in general, quarterbacks are responsible for a greater percentage of a team's total yards and touchdowns than running backs. To account for this difference, we calculated the average percentages for each position, and adjusted accordingly. Doing this, running backs received a 36 percent adjustment for yards and 31 percent for touchdowns. This was done to make quarterbacks and running backs more comparable.
+
+As for the defensive stat, the players with the weaker defense, that is allowing more points per game, received more points under our metric.
+
+Each player was ranked in these categories, with higher values receiving more points. Defensive performance was weighted twice as heavily to account for there being two offensive stats and only one defensive.
+
+**Final Metric**
+
+For our final metric, we brought the points from the fantasy like scoring back and combined it with the rank scores to create an adjusted score.
+
+```{r}
+#| eval: false
+#| echo: true
+team_points = rank_yds + rank_tds + 2*rank_def
+adj_total_points = total_points + team_points
+```
+
+Players with a higher score are considered more valuable. We will also compare our results to Pro Football Reference's Approximate Value metric to see how similar the different methods are of evaluating player value.
 
 ## Data Exploration
 

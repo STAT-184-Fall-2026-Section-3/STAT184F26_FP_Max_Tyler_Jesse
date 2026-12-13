@@ -4,7 +4,6 @@ library(tidyr)
 library(tidyverse)
 library(knitr)
 library(ggplot2)
-library(esquisse)
 
 qb_individual <- read.csv("data/MVP_QB_individual.csv") %>%
   select(!c(Age, Lg, G, X1D, Succ., Lng, Y.A, AY.A, Yds.1,QBR, Sk., ANY.A, RushSucc., RushLng))%>%
@@ -112,3 +111,45 @@ team_rankings <- read.csv("data/team_rankings.csv") %>%
   mutate(
     scrimmage_yds = team_passing_yds + team_rushing_yds
   )
+<<<<<<< Updated upstream
+=======
+
+# combine all 3 data frames
+individual_stats <- bind_rows(qb_individual, rb_individual)
+full_stats <- full_join(individual_stats, team_rankings, by = join_by(year, team, position)) %>%
+  rename(
+    "scrimmage_yds" = scrimmage_yds.x,
+    "team_scrimmage_yds" = scrimmage_yds.y
+  ) %>%
+  mutate(
+    pass_td = replace_na(pass_td, 0),
+    receiving_td = replace_na(receiving_td, 0),
+    percent_tds = (pass_td + rushing_td + receiving_td) / (team_passing_td + team_rushing_td),
+    percent_yds = scrimmage_yds / team_scrimmage_yds,
+    # adjust rb yards and tds by matching means for position
+    adj_percent_yds = if_else(position == "RB", percent_yds + 0.36, percent_yds),
+    adj_percent_tds = if_else(position == "RB", percent_tds + 0.31, percent_tds),
+    # use rank to give points 
+    rank_yds = rank(adj_percent_yds), # players with greater % of yds and tds get more points
+    rank_tds = rank(adj_percent_tds), 
+    rank_def = rank(defense_ppg_allowed), # players with worse defenses get more points
+    team_points = rank_yds + rank_tds + 2*rank_def, # defense is doubled to hold same weight as 2 offensive stats
+    # adjust point metric to include team stats
+    adj_total_points = total_points + team_points
+  )
+
+# to standardize qb and rb percentages, since qbs will have more yds and tds than rbs
+means_full_stats <- full_stats %>%
+  group_by(position) %>%
+  summarise(
+    mean_pct_tds = mean(percent_tds),
+    mean_pct_yds = mean(percent_yds)
+    )
+
+# simple data frame to view difference in individual points and points including team stats
+metric_data <- full_stats %>%
+  select(year, team, position, name, total_points, adj_total_points, approx_value) %>%
+  mutate(diff = adj_total_points - total_points)
+
+
+>>>>>>> Stashed changes

@@ -4,7 +4,6 @@ library(tidyr)
 library(tidyverse)
 library(knitr)
 library(ggplot2)
-library(esquisse)
 
 qb_individual <- read.csv("data/MVP_QB_individual.csv") %>%
   select(!c(Age, Lg, G, X1D, Succ., Lng, Y.A, AY.A, Yds.1,QBR, Sk., ANY.A, RushSucc., RushLng))%>%
@@ -142,7 +141,8 @@ full_stats <- full_join(individual_stats, team_rankings, by = join_by(year, team
   ) %>%
   mutate(
     pass_td = replace_na(pass_td, 0),
-    percent_tds = (pass_td + rushing_td) / (team_passing_td + team_rushing_td),
+    receiving_td = replace_na(receiving_td, 0),
+    percent_tds = (pass_td + rushing_td + receiving_td) / (team_passing_td + team_rushing_td),
     percent_yds = scrimmage_yds / team_scrimmage_yds,
     # adjust rb yards and tds by matching means for position
     adj_percent_yds = if_else(position == "RB", percent_yds + 0.36, percent_yds),
@@ -166,5 +166,5 @@ means_full_stats <- full_stats %>%
 
 # simple data frame to view difference in individual points and points including team stats
 metric_data <- full_stats %>%
-  select(year, team, position, name, total_points, adj_total_points) %>%
+  select(year, team, position, name, total_points, adj_total_points, approx_value) %>%
   mutate(diff = adj_total_points - total_points)

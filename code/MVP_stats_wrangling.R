@@ -46,6 +46,7 @@ qb_individual <- read.csv("data/MVP_QB_individual.csv") %>%
     int_points = interceptions * -2,
     fumble_points = fumbles * -1,
     sack_points = sacks_taken * -0.5,
+    scrimmage_yds = pass_yds + rushing_yds,
     
     total_points = pass_yds_points + pass_td_points + rushing_yds_points +
       rushing_td_points + int_points + sack_points + fumble_points
@@ -109,10 +110,27 @@ team_rankings <- read.csv("data/team_rankings.csv") %>%
     season_outcome = Playoff.Result..Round.reached.
   ) %>%
   mutate(
-    scrimmage_yds = team_passing_yds + team_rushing_yds
+    scrimmage_yds = team_passing_yds + team_rushing_yds,
+    # change team names to abbrevations to join data frames
+    team = case_when(
+      team == "Los Angeles Rams" ~ "LAR",
+      team == "Buffalo Bills" ~ "BUF",
+      team == "Baltimore Ravens" ~ "BAL",
+      team == "Kansas City Chiefs" ~ "KAN",
+      team == "Green Bay Packers" ~ "GNB",
+      team == "New England Patriots" ~ "NWE",
+      team == "Atlanta Falcons" ~ "ATL",
+      team == "Carolina Panthers" ~ "CAR",
+      team == "Denver Broncos" ~ "DEN",
+      team == "Minnesota Vikings" ~ "MIN",
+      team == "Indianapolis Colts" ~ "IND",
+      team == "San Diego Chargers" ~ "SDG",
+      team == "Seattle Seahawks" ~ "SEA",
+      team == "Tennessee Titans" ~ "TEN",
+      team == "Oakland Raiders" ~ "OAK",
+      team == "St. Louis Rams" ~ "STL"
+    )
   )
-<<<<<<< Updated upstream
-=======
 
 # combine all 3 data frames
 individual_stats <- bind_rows(qb_individual, rb_individual)
@@ -150,6 +168,3 @@ means_full_stats <- full_stats %>%
 metric_data <- full_stats %>%
   select(year, team, position, name, total_points, adj_total_points, approx_value) %>%
   mutate(diff = adj_total_points - total_points)
-
-
->>>>>>> Stashed changes

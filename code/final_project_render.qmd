@@ -25,6 +25,8 @@ library(tidyr)
 library(tidyverse)
 library(kableExtra)
 library(knitr)
+
+source("MVP_stats_wrangling.R")
 ```
 
 ## Background
@@ -103,6 +105,115 @@ adj_total_points = total_points + team_points
 Players with a higher score are considered more valuable. We will also compare our results to Pro Football Reference's Approximate Value metric to see how similar the different methods are of evaluating player value.
 
 ## Data Exploration
+
+A good place to begin our exploration is through a data visualization of the individual statistics for each MVP. Our data consists of 27 MVP seasons from 2000-2025, 23 of these are Quarterbacks, while the other four are Running Backs. The extra MVP season belongs to a tie in 2003 where two MVP awards were given.
+
+```{r}
+#| label: fig-individual-boxplot
+#| fig-cap: "Box Plots of Individual Performance Scores by Position"
+#| fig-width: 7
+#| fig-height: 3
+#| echo: false
+
+ggplot(
+  data = full_stats,
+  mapping = aes(
+    x = total_points,
+    y = position,
+    fill = position
+  )
+) +
+  geom_boxplot() +
+  theme_bw() +
+  labs(
+    x = "Individual Performance Score",
+    y = "Position"
+  ) +
+  theme(
+    legend.position = "none",
+    text = element_text(size = 12)
+  ) +
+  scale_fill_manual(
+    values = c("QB" = "steelblue", "RB" = "orange")
+  )
+```
+
+The table above, Individual Performance Scores by Position, shown through a side-by-side box plot. Running backs are shown here to have a higher individual score on average than the quarterbacks. Additionally, the highest individual performance score for a running back exceeds the highest score for a quarterback. Neither position is shown to have an outlier.
+
+In addition to using data visualizations, we calculated several descriptive statistics for the individual performance scores by position, as displayed in the table below, Summary Statistics for Individual Performance Scores by Position. These statistics provide us with a better understanding of the variations within the Individual Performance Scores.
+
+```{r}
+
+#| label: tbl-individual-summary
+#| tbl-cap: "Summary Statistics for Individual Performance Scores by Position"
+#| echo: false
+
+# Function to calculate descriptive statistics
+summary_statistics <- function(x) {
+  center <- mean(x)
+  deviation <- sqrt(mean((x - center)^2))
+  
+  c(
+    length(x),
+    min(x),
+    quantile(x, 0.25, names = FALSE),
+    median(x),
+    quantile(x, 0.75, names = FALSE),
+    max(x),
+    IQR(x),
+    mad(x, constant = 1),
+    mean(x),
+    sd(x),
+    mean((x - center)^3) / deviation^3,
+    mean((x - center)^4) / deviation^4 - 3
+  )
+}
+
+# Calculate individual summary statistics
+individual_summary <- data.frame(
+  Statistic = c(
+    "n",
+    "Minimum",
+    "Q1",
+    "Median",
+    "Q3",
+    "Maximum",
+    "IQR",
+    "MAD",
+    "SAM",
+    "SASD",
+    "Sample Skewness",
+    "Sample Excess Kurtosis"
+  ),
+  QB = summary_statistics(
+    full_stats$total_points[full_stats$position == "QB"]
+  ),
+  RB = summary_statistics(
+    full_stats$total_points[full_stats$position == "RB"]
+  )
+)
+
+# Create polished summary table
+individual_summary %>%
+  kable(
+    digits = 3,
+    align = c("l", "c", "c"),
+    booktabs = TRUE
+  ) %>%
+  kable_styling(
+    latex_options = c("striped", "hold_position"),
+    full_width = FALSE
+  )
+
+```
+
+The sample minimum tells us the lowest individual performance score observed for each position. For quarterbacks, the lowest score was 226.90 points, belonging to Steve McNair in 2003. For running backs, the lowest score was 345.40 points, belonging to Adrian Peterson in 2012. On the other side, the highest score for quarterbacks belongs Peyton Manning in 2013 with 402.98 points. The highest for running backs belongs to LaDanian Tomlinson in 2006 with 472.30 points. When comparing, the lowest score for running backs is a greater value than the median score for quarterbacks.
+
+The first quartile and third quartile provide us with information about the middle 50% of our observations. For quarterbacks, the middle 50% of individual performance scores are between 275.77 and 375.50 points. For running backs, the middle 50% are between 366.70 and 460.00 points. While there is a small amount of overlap between the intervals, the running back distribution is generally located at higher individual performance scores.
+
+The sample median is one statistic that we can use to describe the center of each distribution. For quarterbacks, the sample median is 332.14 points, while for running backs it is 414.85 points. This represents a difference of 82.71 points between the two positions.
+
+We can use the mean to measure the average individual performance of MVP winners at each position. The mean for quarterbacks is 327.61 points, while it is 411.85 points for running backs. Therefore, running backs accumulated approximately 25.71% more individual performance points on average than quarterbacks.
 
 ## Results
 

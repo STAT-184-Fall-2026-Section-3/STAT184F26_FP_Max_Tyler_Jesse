@@ -167,4 +167,94 @@ means_full_stats <- full_stats %>%
 # simple data frame to view difference in individual points and points including team stats
 metric_data <- full_stats %>%
   select(year, team, position, name, total_points, adj_total_points, approx_value) %>%
-  mutate(diff = adj_total_points - total_points)
+  mutate(diff = adj_total_points - total_points) %>%
+  # combine year and name for plot
+  unite(player, year, name, sep = " ") %>%
+  mutate(
+    # to order by score in the plot
+    player = fct_reorder(player, adj_total_points),
+    # rank MVPs 1-27 for both metrics for plots
+    metric_rank = rank(-adj_total_points),
+    AV_rank = rank(-approx_value)
+         )
+
+
+# create plots (first 2 should be viewed more vertically)
+
+# create column chart displaying metric scores for each MVP
+ggplot(
+  data = metric_data,
+  mapping = aes(
+    x = adj_total_points,
+    y = player
+  )) +
+  geom_col(fill = "navy") +
+  labs(
+    title = "Most Valuable NFL MVPs (2000-2025)",
+    x = "Metric Score",
+    y = "Player"
+  ) +
+  theme(
+    panel.background = element_blank(),
+    axis.line = element_line(),
+    text =  element_text(size = 12),
+    axis.text = element_text(color = "black")
+  )
+  
+# create segment plot displaying difference in our metric and AV for each player
+ggplot(
+  data = metric_data,
+  mapping = aes(
+  x = metric_rank,
+  y = player,
+  xend = AV_rank,
+  yend = player
+)) +
+  geom_segment() +
+  # manually select colors for each score
+  scale_color_manual(values = c("Metric Score" = "navy", "Approximate Value" = "red")) +
+  geom_point(aes(x = metric_rank, color = "Metric Score")) +
+  geom_point(aes(x = AV_rank, color = "Approximate Value")) +
+  # manually select axis labels
+  scale_x_continuous(breaks = c(0,6,12,18,24)) +
+  labs(
+    x = "Rank",
+    y = "Player",
+    color = "",
+    title = "Rank in Metric Score and Approximate Value by MVP"
+  ) +
+  theme(
+    panel.background = element_blank(),
+    axis.line = element_line(),
+    text =  element_text(size = 12),
+    axis.text = element_text(color = "black"),
+    legend.text = element_text(size = 10)
+  )
+
+# create scatterplot comparing our metric and AV
+ggplot(
+  data = metric_data,
+  mapping = aes(
+  x = adj_total_points,
+  y = approx_value
+  )
+) +
+  geom_point() +
+  # add trendline
+  geom_smooth(method = "lm", se = FALSE, color = "navy") +
+  labs(
+    x = "Metric Score",
+    y = "Approximate Value",
+    title = "Metric Score vs. Approximate Value"
+  ) +
+  theme(
+    panel.background = element_blank(),
+    axis.line = element_line(),
+    text =  element_text(size = 12)
+  )
+  
+# calculate correlation if used in report
+cor(metric_data$approx_value, metric_data$adj_total_points)
+# r = 0.6304
+  
+  

@@ -10,8 +10,8 @@ format:
     toc: true
     fig-pos: "H"
 editor: visual
-bibliography: references.bib
-csl: apa7.csl
+bibliography: ../references.bib
+csl: ../apa7.csl
 nocite: '@*'
 execute:
   echo: false

@@ -111,7 +111,7 @@ team_rankings <- read.csv("data/team_rankings.csv") %>%
   ) %>%
   mutate(
     scrimmage_yds = team_passing_yds + team_rushing_yds,
-    # change team names to abbrevations to join data frames
+    # change team names to abbreviations to join data frames
     team = case_when(
       team == "Los Angeles Rams" ~ "LAR",
       team == "Buffalo Bills" ~ "BUF",
@@ -256,5 +256,5 @@ ggplot(
 # calculate correlation if used in report
 cor(metric_data$approx_value, metric_data$adj_total_points)
 # r = 0.6304
-  
+
   

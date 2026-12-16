@@ -34,9 +34,52 @@ library(here)
 ```
 
 ```{r}
+#| label: import-data
+
+qb_raw <- read.csv(
+  file = here("data", "MVP_QB_individual.csv")
+)
+rb_raw <- read.csv(
+  file = here("data", "MVP_RB_individual.csv"),
+  header = TRUE,
+  skip = 1
+)
+team_raw <- read.csv(
+  file = here("data", "team_rankings.csv")
+)
+```
+
+```{r}
+#| label: inspect-data
+#| output: false
+
+# inspect qb data
+head(qb_raw)
+str(qb_raw)
+summary(qb_raw)
+dim(qb_raw)
+colSums(is.na(qb_raw))
+
+#inspect rb data
+head(rb_raw)
+str(rb_raw)
+summary(rb_raw)
+dim(rb_raw)
+colSums(is.na(rb_raw))
+
+#inspect team data
+head(team_raw)
+str(team_raw)
+summary(team_raw)
+dim(team_raw)
+colSums(is.na(team_raw))
+
+```
+
+```{r}
 #| label: clean-qb-data
 
-qb_individual <- read.csv(here("data", "MVP_QB_individual.csv")) %>% # load data, using here() because using same code for R script and quarto wouldnt work
+qb_individual <- qb_raw %>% # load data, using here() because using same code for R script and quarto wouldnt work
   select(!c(Age, Lg, G, X1D, Succ., Lng, Y.A, AY.A, Yds.1,QBR, Sk., ANY.A, RushSucc., RushLng))%>% #select wanted columns (decided when we made google sheet file)
   rename(
     year = Year, # rename the columns to easier understand and make formatting better
@@ -89,7 +132,7 @@ qb_individual <- read.csv(here("data", "MVP_QB_individual.csv")) %>% # load data
 ```{r}
 #| label: clean-rb-data
 
-rb_individual <- read.csv(here("data", "MVP_RB_individual.csv"), header = TRUE, skip = 1) %>% #skip 1 row because of formatting issues with google sheetss file
+rb_individual <- rb_raw %>% #skip 1 row because of formatting issues with google sheetss file
   select(!c(Age, Lg, G, Succ., Lng, Tgt, Succ..1, Lng.1, Y.Tgt, RRTD)) %>% # get rid of columns we do not want
   rename(
     year = Season, #rename columns
@@ -130,7 +173,7 @@ rb_individual <- read.csv(here("data", "MVP_RB_individual.csv"), header = TRUE, 
 ```{r}
 #| label: clean-team-data
 
-team_rankings <- read.csv(here("data", "team_rankings.csv")) %>% #load team rankings
+team_rankings <- team_raw %>% #load team rankings
   rename(
     year = Year, #rename columns to be consistent and to prepare for joining
     position = Pos,
@@ -226,8 +269,8 @@ metric_data <- full_stats %>%
     # to order by score in the plot
     player = fct_reorder(player, adj_total_points),
     # rank MVPs 1-27 for both metrics for plots
-    metric_rank = rank(-adj_total_points),
-    AV_rank = min_rank(-approx_value)
+    metric_rank = min_rank(adj_total_points),
+    AV_rank = min_rank(approx_value)
   )
 
 ```
@@ -236,7 +279,7 @@ metric_data <- full_stats %>%
 
 We are interested in determining who the most valuable NFL MVP since 2000 is. The Most Valuable Player award in the NFL is determined by a panel of 50 voters from the Associated Press. Members vote based on regular season performance only, and decide by their own interpretation of a player's season.
 
-We will determine the most valuable MVP based on our own created metric. This metric is calculated by a combination of individual and team statistics, which are described in further detail below. We will also compare our metric to Pro Football Reference's Approximate Value (AV) metric, which assigns a number to a player based on their contribution to their team over a season.
+We will determine the most valuable MVP based on our own created metric. This metric is calculated by a combination of individual and team statistics, which are described in further detail below. We will also compare our metric to Pro Football Reference's Approximate Value (AV) metric, which assigns a number to a player based on their contribution to their team over a season [@approxvalue].
 
 Based on this idea, we have come up with three research questions:
 
@@ -250,7 +293,7 @@ Based on this idea, we have come up with three research questions:
 
 **Collecting Data**
 
-We collected our data from Pro Football Reference, which gets its data on NFL players, games, and seasons from the league itself. In multiple Google Sheets files, we compiled data from player regular season statistics and team statistics from the same year the player won the MVP award. We took data from the years 2000 to 2025, by copying it into Google Sheets because of a bot detection system not allowing us to scrape directly from the website. In our data frames, each case is made up by a year. The columns include the name of the player who won MVP that year, the position they play, and varying statistics about individual performance, or about the performance of the rest of the team in that year.
+We collected our data from Pro Football Reference, which gets its data on NFL players, games, and seasons from the league itself. In multiple Google Sheets files, we compiled data from player regular season statistics and team statistics from the same year the player won the MVP award. We took data from the years 2000 to 2025, by copying it into Google Sheets because of a bot detection system not allowing us to scrape directly from the website. In our data frames, each observation represents an MVP winning season, containing individual stats and corresponding team stats.
 
 **FAIR and CARE Principles**
 
@@ -292,9 +335,9 @@ scoring <- data.frame(
 kable(scoring)
 ```
 
-Fantasy football was the inspiration, but we did not want to copy everything, so we added some extra changes, like using sacks taken, and fumbles instead of fumbles lost. We decided to take away points for sacks taken because some sacks can be blamed on the quarterback for multiple reasons like holding onto the ball too long. We fused fumbles instead of fumbles lost because on the pages where we found our data, fumbles was the only stat provided. Trying to find fumbles lost for each player would add many unnecessary sources and more data wrangling.
+Fantasy football was the inspiration, but we did not want to copy everything, so we added some extra changes, like using sacks taken, and fumbles instead of fumbles lost. We decided to take away points for sacks taken because some sacks can be blamed on the quarterback for multiple reasons like holding onto the ball too long. We used fumbles instead of fumbles lost because on the pages where we found our data, fumbles was the only stat provided. Trying to find fumbles lost for each player would add many unnecessary sources and more data wrangling.
 
-The sum of these points give us a individual performance score for each player, providing us with an initial measure of value based on production.
+The sum of these points gives us an individual performance score for each player, providing us with an initial measure of value based on production.
 
 **Team Performance**
 
@@ -308,7 +351,7 @@ Even though individual stats are very important with a question like ours, they 
 
 The offensive stats measure how dependent a team's offensive success was on its MVP. A player with a higher percentage is more valuable in our metric.
 
-In the NFL, and football in general, quarterbacks are responsible for a greater percentage of a team's total yards and touchdowns than running backs. To account for this difference, we calculated the average percentages for each position, and adjusted accordingly. Doing this, running backs received a 36 percent adjustment for yards and 35 percent for touchdowns by adding values of 0.36 and 0.35 to the running backs' percent of team yards and percent of team touchdowns stats. This was done to make running backs and quarterbacks more easily comparable.
+In the NFL, and football in general, quarterbacks are responsible for a greater percentage of a team's total yards and touchdowns than running backs. To account for this difference, we calculated the average percentages for each position, and adjusted accordingly. Doing this, running backs received a 36 percent adjustment for their contribution to team yards and 35 percent for their contribution to team touchdowns. This was done to make running backs and quarterbacks more easily comparable.
 
 As for the defensive stat, the players with the weaker defense, that is allowing more points per game, received more points under our metric.
 
@@ -316,7 +359,7 @@ Each player was ranked in these categories, with higher values receiving more po
 
 **Final Metric**
 
-For our final metric, we brought the points from the fantasy like scoring back and combined it with the rank scores to create an adjusted score.
+For our final metric, we brought the points from the fantasy-like scoring back and combined it with the rank scores to create an adjusted score.
 
 ```{r}
 #| eval: false
@@ -337,7 +380,7 @@ A good place to begin our exploration is through a data visualization of the ind
 #| fig-width: 7
 #| fig-height: 3
 #| echo: false
-
+#| fig-alt: "Horizontal box plots comparing individual performance scores for 23 quarterback and 4 running back MVP seasons. Running backs have a higher median and generally higher individual performance scores than quarter backs"
 ggplot(
   data = full_stats,
   mapping = aes(
@@ -361,9 +404,9 @@ ggplot(
   )
 ```
 
-Individual Performance Scores by Position is shown through a side-by-side box plot in figure 1. Running backs are shown here to have a higher individual score on average than the quarterbacks. Additionally, the highest individual performance score for a running back exceeds the highest score for a quarterback. Neither position is shown to have an outlier.
+@fig-individual-boxplot displays individual performance by position through a side-by-side box plot in figure 1. Running backs are shown here to have a higher median individual score than the quarterbacks. Additionally, the highest individual performance score for a running back exceeds the highest score for a quarterback. Neither position is shown to have an outlier.
 
-In addition to using data visualizations, we calculated several descriptive statistics for the individual performance scores by position, as displayed in the table below, Summary Statistics for Individual Performance Scores by Position. These statistics provide us with a better understanding of the variations within the Individual Performance Scores.
+In addition to using data visualizations, we calculated several descriptive statistics for the individual performance scores by position, as displayed in @tbl-individual-summary, Summary Statistics for Individual Performance Scores by Position. These statistics provide us with a better understanding of the variations within the Individual Performance Scores.
 
 ```{r}
 
@@ -435,13 +478,13 @@ individual_summary %>%
   )
 ```
 
-The sample minimum tells us the lowest individual performance score observed for each position. For quarterbacks, the lowest score was 226.90 points, belonging to Steve McNair in 2003. For running backs, the lowest score was 345.40 points, belonging to Adrian Peterson in 2012. On the other side, the highest score for quarterbacks belongs Peyton Manning in 2013 with 402.98 points. The highest for running backs belongs to LaDanian Tomlinson in 2006 with 472.30 points. When comparing, the lowest score for running backs is a greater value than the median score for quarterbacks.
+The sample minimum tells us the lowest individual performance score observed for each position. For quarterbacks, the lowest score was 226.90 points, belonging to Steve McNair in 2003. For running backs, the lowest score was 345.40 points, belonging to Adrian Peterson in 2012. On the other side, the highest score for quarterbacks belongs to Peyton Manning in 2013 with 402.98 points. The highest for running backs belongs to LaDainian Tomlinson in 2006 with 472.30 points. When comparing, the lowest score for running backs is a greater value than the median score for quarterbacks.
 
 The first quartile and third quartile provide us with information about the middle 50% of our observations. For quarterbacks, the middle 50% of individual performance scores are between 275.77 and 375.50 points. For running backs, the middle 50% are between 366.70 and 460.00 points. While there is a small amount of overlap between the intervals, the running back distribution is generally located at higher individual performance scores.
 
 The sample median is one statistic that we can use to describe the center of each distribution. For quarterbacks, the sample median is 332.14 points, while for running backs it is 414.85 points. This represents a difference of 82.71 points between the two positions.
 
-We can use the mean to measure the average individual performance of MVP winners at each position. The mean for quarterbacks is 327.61 points, while it is 411.85 points for running backs. Therefore, running backs accumulated approximately 25.71% more individual performance points on average than quarterbacks. We believe this difference is more a fault of how the MVP award works, rather than on our own metric. The MVP award has become more of a "Quarterback Award", meaning that the best quarterback usually wins it rather than the best player. Because of this, we can attribute this difference in running back and quarterback scoring as stemming from the fact that running backs must go above and beyond the standard "great season" to even be considered for the MVP.
+We can use the mean to measure the average individual performance of MVP winners at each position. The mean for quarterbacks is 327.61 points, while it is 411.85 points for running backs. Running backs accumulated approximately 25.71% more individual performance points on average than quarterbacks. One possible explanation for this is that running backs must produce particularly exceptional seasons to win MVP over a quarterback. The MVP award has become more of a "Quarterback Award", meaning that the best quarterback usually wins it rather than the best player. At the same time, it is possible that our scoring weights also contribute to this difference. @tbl-top10_av displays the ten highest ranked MVP seasons according to Approximate Value, and @tbl-top-10-individual displays the ten highest ranked MVP seasons based on individual performance alone.
 
 ```{r}
 
@@ -534,11 +577,11 @@ top10_individual %>%
 
 ## Results
 
-The creation of our metric and analysis resulted in a ranking for all 27 NFL MVP's from 2000-2025. Players are ranked from most to least valuable based on their score using our metric.
+The creation of our metric and analysis resulted in a ranking for all 27 NFL MVPs from 2000-2025. Players are ranked from most to least valuable based on their score using our metric.
 
-#### Bar Plot of MVP's by Metric Score
+#### Bar Plot of MVPs by Metric Score
 
-To visualize each MVP's score by our metric, we can use a bar plot to compare each player and see the overall ranking of MVP's by their value.
+@fig-metric-barplot displays the final rankings of all 27 NFL MVPs according to our metric.
 
 ```{r}
 #| label: fig-metric-barplot
@@ -571,19 +614,19 @@ ggplot(
   )
 ```
 
-Ladainian Tomlinson in 2006 is scored to be the most valuable MVP. He is followed by fellow running back Marshall Faulk in 2000. The most valuable quarterback is Patrick Mahomes in 2018. 2011 Aaron Rodgers ranks sixth, and Mahomes' 2022 season ranks fifth. The least valuable MVP by our metric is 2003 Steve McNair.
+LaDainian Tomlinson in 2006 is scored to be the most valuable MVP. He is followed by fellow running back Marshall Faulk in 2000. The most valuable quarterback is Patrick Mahomes in 2018. 2011 Aaron Rodgers ranks sixth, and Mahomes' 2022 season ranks fifth. The least valuable MVP by our metric is 2003 Steve McNair.
 
 #### Segment Plot Comparing Our Metric and AV
 
 Pro Football Reference has its own way of measuring value for each player, which is its Approximate Value (AV) statistic. AV is measured for skill position players mainly by the amount of yards a player gained relative to their team. [Further information about Approximate Value can be read here.](https://www.pro-football-reference.com/about/approximate_value.htm)
 
-Since our metric accomplishes a similar goal as AV, it is an good idea to compare the two measures. Below is a plot displaying each MVP's ranking in both our metric and AV. Players are ranked only among each other, 1-27, with the player ranked 1st having the greatest score. The difference in the two metrics can be seen by the length of the line between the two points.
+Since our metric accomplishes a similar goal as AV, it is a good idea to compare the two measures. @fig-metric_vs_AV_plot displaying each MVPs ranking in both our metric and AV. Players are ranked only among each other, 1-27, with the player ranked 1st having the greatest score. The difference in the two metrics can be seen by the length of the line between the two points.
 
 ```{r}
 #| label: fig-metric-vs-AV-plot
 #| fig-cap: "Metric Score vs. AV for NFL MVPs"
 #| fig-align: center
-#| fig-alt: "A segment plot comparing each NFL MVP's ranking by metric score and Approximate Value."
+#| fig-alt: "A segment plot comparing each NFL MVPs ranking by metric score and Approximate Value."
 #| fig-width: 7
 #| fig-height: 6
 #| echo: false
@@ -638,13 +681,13 @@ ggplot(
   )
 ```
 
-AV is in agreement with our metric that 2006 Ladainian Tomlinson was the most valuable MVP, and that 2003 Steve McNair was the least valuable MVP. However, many differences can be seen in the middle of the rankings.
+AV is in agreement with our metric that 2006 LaDainian Tomlinson was the most valuable MVP, and that 2003 Steve McNair was the least valuable MVP. However, many differences can be seen in the middle of the rankings.
 
 To start, our metric scored 2000 Marshall Faulk second, while AV has him tied in sixth. AV scores 2019 Lamar Jackson as second-most valuable, while our metric places him tenth. Some of the greatest discrepancies include 2017 Tom Brady and 2001 Kurt Warner. These players were ranked much higher by AV, both tied for 12th. Our metric scored Brady 23rd and Warner 25th. On the other end of the spectrum, 2020 Aaron Rodgers and 2013 Peyton Manning were ranked 7th and 4th by our metric, while by AV they were ranked 16th and tied for 15th respectively.
 
 #### Scatter Plot Comparing Our Metric and Approximate Value
 
-To get a better idea about how our metric and AV are related, a scatter plot can be used to model their relationship.
+@fig-metric_vs_AV_scatterplot illustrates the relationship between our metric and AV.
 
 ```{r}
 #| label: fig-metric_vs_AV_scatterplot
@@ -684,9 +727,9 @@ Our metric and Approximate Value appear to have a positive linear relationship. 
 
 ## Conclusion
 
-Through our analysis of the 27 NFL MVPs since 2000, we determined that LaDanian Tomlinson had the most valuable season out of anyone when he won the award in 2006. He was followed up by Marshall Faulk in 2000 and then by Patrick Mahomes in 2018. By incorporating both individual production and overall team performance, our metric provided a measure of value that considers both the player's statistical acheivments and their overall contribution relative to the team around them.
+Through our analysis of the 27 NFL MVPs since 2000, we determined that LaDainian Tomlinson had the most valuable season out of anyone when he won the award in 2006. He was followed up by Marshall Faulk in 2000 and then by Patrick Mahomes in 2018. By incorporating both individual production and overall team performance, our metric provided a measure of value that considers both the player's statistical achievements and their overall contribution relative to the team around them.
 
-When comparing our own metric to Pro Football Reference's Approximate Value (AV), we found both similarities and differences. As described earlier, our metric and approximate value agreed on the ends of the spectrum, LaDanian Tomlinson at the top, Steve McNair at the bottom, with some disagreements in the middle. These differences highlight how different methods of measuring value can lead to different conclusions. That being said, @tbl-top10-final shows our metric's top 10 seasons, while also including the rank of Pro Football Reference's Approximate Value
+When comparing our own metric to Pro Football Reference's Approximate Value (AV), we found both similarities and differences. As described earlier, our metric and approximate value agreed on the ends of the spectrum, LaDainian Tomlinson at the top, Steve McNair at the bottom, with some disagreements in the middle. These differences highlight how different methods of measuring value can lead to different conclusions. @tbl-top10-final shows our metric's top 10 seasons, while also including the rank of Pro Football Reference's Approximate Value
 
 ```{r}
 #| label: tbl-top10-final
@@ -725,6 +768,8 @@ kable(
 ```
 
 Although our metric provides an alternative approach, there are some limitations. First, our scoring system is not perfect, there is much discourse about which fantasy football scoring system is best. Some people love point-per-reception scoring, while some swear against it. Because of this, our system seemed to favor running backs, which on average scored more than the quarterbacks. Furthermore, the game of football, especially in the NFL, is always changing. Changes to rules, play style, and strategies were not directly accounted for. Future analysis could address this by changing scoring weights, or even using players that did not win the MVP.
+
+While statistical rankings provide a useful perspective on player performance, they may overlook contributions that cannot be quantified like leadership. Because of this, our metric should be viewed as an alternative interpretation of player value rather than a final judgement of these athletes.
 
 ## Code Appendix
 

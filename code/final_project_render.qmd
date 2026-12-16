@@ -29,6 +29,7 @@ library(tidyr)
 library(tidyverse)
 library(kableExtra)
 library(knitr)
+library(here)
 
 source("MVP_stats_wrangling.R")
 ```
@@ -224,27 +225,25 @@ We can use the mean to measure the average individual performance of MVP winners
 #| message: false
 
 top10_av <- metric_data %>%
-  arrange(desc(approx_value), desc(year)) %>%
+  arrange(desc(approx_value), desc(player)) %>%
   slice_head(n = 10) %>%
   mutate(Rank = min_rank(desc(approx_value))) %>%
   select(
-    Rank,
-    name,
-    year,
+    approx_value,
+    player,
     team,
     position,
-    approx_value
+    AV_rank
   )
 
 top10_av %>%
   kable(
     col.names = c(
-      "Rank",
+      "Approximate Value",
       "Player",
-      "Season",
       "Team",
       "Position",
-      "Approximate Value"
+      "Approximate Value Rank"
     ),
     align = c("c", "l", "c", "c", "c", "c"),
     booktabs = TRUE,
@@ -269,13 +268,12 @@ top10_av %>%
 #| message: false
 
 top10_individual <- metric_data %>%
-  arrange(desc(total_points), desc(year)) %>%
+  arrange(desc(total_points), desc(player)) %>%
   slice_head(n = 10) %>%
   mutate(Rank = min_rank(desc(total_points))) %>%
   select(
     Rank,
-    name,
-    year,
+    player,
     team,
     position,
     total_points
@@ -287,12 +285,11 @@ top10_individual <- metric_data %>%
 top10_individual %>%
   kable(
     col.names = c(
-      "Rank",
+      "Metric Rank",
       "Player",
-      "Season",
       "Team",
       "Position",
-      "Individual Performance Score"
+      "Metric Score"
     ),
     align = c("c", "l", "c", "c", "c", "c"),
     booktabs = TRUE,
@@ -329,7 +326,7 @@ ggplot(
   data = metric_data,
   mapping = aes(
     x = adj_total_points,
-    y = reorder(paste(name, year), adj_total_points)
+    y = reorder(paste(player), adj_total_points)
   )
 ) +
   geom_col(fill = "navy") +
@@ -368,7 +365,7 @@ metric_data <- metric_data %>%
   mutate(
     metric_rank = min_rank(desc(adj_total_points)),
     AV_rank = min_rank(desc(approx_value)),
-    player = reorder(paste(name, year), adj_total_points)
+    player = reorder(paste(player), adj_total_points)
   )
 
 # Create segment plot displaying the difference

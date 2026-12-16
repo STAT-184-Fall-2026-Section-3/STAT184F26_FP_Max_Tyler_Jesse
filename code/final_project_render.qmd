@@ -10,8 +10,8 @@ format:
     toc: true
     fig-pos: "H"
 editor: visual
-bibliography: ../references.bib
-csl: ../apa7.csl
+bibliography: references.bib
+csl: apa7.csl
 nocite: '@*'
 execute:
   echo: false
@@ -154,9 +154,6 @@ In addition to using data visualizations, we calculated several descriptive stat
 
 # Function to calculate descriptive statistics
 summary_statistics <- function(x) {
-  center <- mean(x)
-  deviation <- sqrt(mean((x - center)^2))
-  
   c(
     length(x),
     min(x),
@@ -165,11 +162,8 @@ summary_statistics <- function(x) {
     quantile(x, 0.75, names = FALSE),
     max(x),
     IQR(x),
-    mad(x, constant = 1),
     mean(x),
-    sd(x),
-    mean((x - center)^3) / deviation^3,
-    mean((x - center)^4) / deviation^4 - 3
+    sd(x)
   )
 }
 
@@ -183,11 +177,8 @@ individual_summary <- data.frame(
     "Q3",
     "Maximum",
     "IQR",
-    "MAD",
-    "SAM",
-    "SASD",
-    "Sample Skewness",
-    "Sample Excess Kurtosis"
+    "Mean",
+    "Standard Deviation"
   ),
   QB = summary_statistics(
     full_stats$total_points[full_stats$position == "QB"]
@@ -197,10 +188,16 @@ individual_summary <- data.frame(
   )
 )
 
+# Format numerical values to two decimal places
+individual_summary <- individual_summary %>%
+  mutate(
+    QB = sprintf("%.2f", QB),
+    RB = sprintf("%.2f", RB)
+  )
+
 # Create polished summary table
 individual_summary %>%
   kable(
-    digits = 3,
     align = c("l", "c", "c"),
     booktabs = TRUE
   ) %>%
@@ -208,7 +205,6 @@ individual_summary %>%
     latex_options = c("striped", "hold_position"),
     full_width = FALSE
   )
-
 ```
 
 The sample minimum tells us the lowest individual performance score observed for each position. For quarterbacks, the lowest score was 226.90 points, belonging to Steve McNair in 2003. For running backs, the lowest score was 345.40 points, belonging to Adrian Peterson in 2012. On the other side, the highest score for quarterbacks belongs Peyton Manning in 2013 with 402.98 points. The highest for running backs belongs to LaDanian Tomlinson in 2006 with 472.30 points. When comparing, the lowest score for running backs is a greater value than the median score for quarterbacks.
@@ -218,6 +214,99 @@ The first quartile and third quartile provide us with information about the midd
 The sample median is one statistic that we can use to describe the center of each distribution. For quarterbacks, the sample median is 332.14 points, while for running backs it is 414.85 points. This represents a difference of 82.71 points between the two positions.
 
 We can use the mean to measure the average individual performance of MVP winners at each position. The mean for quarterbacks is 327.61 points, while it is 411.85 points for running backs. Therefore, running backs accumulated approximately 25.71% more individual performance points on average than quarterbacks.
+
+```{r}
+
+#| label: tbl-top10-av
+#| tbl-cap: "Top 10 NFL MVPs Ranked by Approximate Value"
+#| echo: false
+#| warning: false
+#| message: false
+
+top10_av <- metric_data %>%
+  arrange(desc(approx_value), desc(year)) %>%
+  slice_head(n = 10) %>%
+  mutate(Rank = min_rank(desc(approx_value))) %>%
+  select(
+    Rank,
+    name,
+    year,
+    team,
+    position,
+    approx_value
+  )
+
+top10_av %>%
+  kable(
+    col.names = c(
+      "Rank",
+      "Player",
+      "Season",
+      "Team",
+      "Position",
+      "Approximate Value"
+    ),
+    align = c("c", "l", "c", "c", "c", "c"),
+    booktabs = TRUE,
+    row.names = FALSE
+  ) %>%
+  kable_styling(
+    latex_options = c(
+      "striped",
+      "hold_position",
+      "scale_down"
+    ),
+    full_width = FALSE
+  )
+```
+
+```{r}
+
+#| label: tbl-top10-individual
+#| tbl-cap: "Top 10 NFL MVPs Ranked by Individual Performance Score"
+#| echo: false
+#| warning: false
+#| message: false
+
+top10_individual <- metric_data %>%
+  arrange(desc(total_points), desc(year)) %>%
+  slice_head(n = 10) %>%
+  mutate(Rank = min_rank(desc(total_points))) %>%
+  select(
+    Rank,
+    name,
+    year,
+    team,
+    position,
+    total_points
+  ) %>%
+  mutate(
+    total_points = sprintf("%.2f", total_points)
+  )
+
+top10_individual %>%
+  kable(
+    col.names = c(
+      "Rank",
+      "Player",
+      "Season",
+      "Team",
+      "Position",
+      "Individual Performance Score"
+    ),
+    align = c("c", "l", "c", "c", "c", "c"),
+    booktabs = TRUE,
+    row.names = FALSE
+  ) %>%
+  kable_styling(
+    latex_options = c(
+      "striped",
+      "hold_position",
+      "scale_down"
+    ),
+    full_width = FALSE
+  )
+```
 
 ## Results
 
@@ -231,7 +320,7 @@ To visualize each MVP's score by our metric, we can use a bar plot to compare ea
 #| label: fig-metric-barplot
 #| fig-cap: "NFL MVPs by Metric Score"
 #| fig-align: center
-#| fig-alt: "A bar plot displaying each MVP and their score from the metric, ordered from greatest to least. The plot shows the the most valuable MVP seasons by our metric were 2006 LaDanian Tomlinson, 2000 Marshall Faulk, and 2018 Patrick Mahomes."
+#| fig-alt: "A bar plot displaying each MVP season and its metric score, ordered from greatest to least."
 #| fig-width: 7
 #| fig-height: 6
 #| echo: false
@@ -240,8 +329,9 @@ ggplot(
   data = metric_data,
   mapping = aes(
     x = adj_total_points,
-    y = player
-  )) +
+    y = reorder(paste(name, year), adj_total_points)
+  )
+) +
   geom_col(fill = "navy") +
   labs(
     title = "Most Valuable NFL MVPs (2000-2025)",
@@ -251,7 +341,7 @@ ggplot(
   theme(
     panel.background = element_blank(),
     axis.line = element_line(),
-    text =  element_text(size = 12),
+    text = element_text(size = 12),
     axis.text = element_text(color = "black")
   )
 ```
@@ -268,27 +358,46 @@ Since our metric accomplishes a similar goal as AV, it is an good idea to compar
 #| label: fig-metric-vs-AV-plot
 #| fig-cap: "Metric Score vs. AV for NFL MVPs"
 #| fig-align: center
-#| fig-alt: "A segment plot displaying each NFL MVP's rank by their metric score and approximate value. The difference in ranking for each player between the two values is shown. LaDainian Tomlinson is first in both metrics. 2001 Kurt Warner and 2020 Aaron Rodgers had the largest gap in the two metrics."
+#| fig-alt: "A segment plot comparing each NFL MVP's ranking by metric score and Approximate Value."
 #| fig-width: 7
 #| fig-height: 6
 #| echo: false
 
-# create segment plot displaying difference in our metric and AV for each player
+# Create ranking variables and player labels
+metric_data <- metric_data %>%
+  mutate(
+    metric_rank = min_rank(desc(adj_total_points)),
+    AV_rank = min_rank(desc(approx_value)),
+    player = reorder(paste(name, year), adj_total_points)
+  )
+
+# Create segment plot displaying the difference
+# between our metric and AV for each player
 ggplot(
   data = metric_data,
   mapping = aes(
-  x = metric_rank,
-  y = player,
-  xend = AV_rank,
-  yend = player
-)) +
+    x = metric_rank,
+    y = player,
+    xend = AV_rank,
+    yend = player
+  )
+) +
   geom_segment() +
-  # manually select colors for each score
-  scale_color_manual(values = c("Metric Score" = "navy", "Approximate Value" = "red")) +
-  geom_point(aes(x = metric_rank, color = "Metric Score")) +
-  geom_point(aes(x = AV_rank, color = "Approximate Value")) +
-  # manually select axis labels
-  scale_x_continuous(breaks = c(0,6,12,18,24)) +
+  scale_color_manual(
+    values = c(
+      "Metric Score" = "navy",
+      "Approximate Value" = "red"
+    )
+  ) +
+  geom_point(
+    aes(x = metric_rank, color = "Metric Score")
+  ) +
+  geom_point(
+    aes(x = AV_rank, color = "Approximate Value")
+  ) +
+  scale_x_continuous(
+    breaks = c(1, 6, 12, 18, 24, 27)
+  ) +
   labs(
     x = "Rank",
     y = "Player",
@@ -298,7 +407,7 @@ ggplot(
   theme(
     panel.background = element_blank(),
     axis.line = element_line(),
-    text =  element_text(size = 12),
+    text = element_text(size = 12),
     axis.text = element_text(color = "black"),
     legend.text = element_text(size = 10)
   )

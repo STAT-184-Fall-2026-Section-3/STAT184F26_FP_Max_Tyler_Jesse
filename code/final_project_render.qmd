@@ -79,8 +79,11 @@ colSums(is.na(team_raw))
 ```{r}
 #| label: clean-qb-data
 
-qb_individual <- qb_raw %>% # load data, using here() because using same code for R script and quarto wouldnt work
-  select(!c(Age, Lg, G, X1D, Succ., Lng, Y.A, AY.A, Yds.1,QBR, Sk., ANY.A, RushSucc., RushLng))%>% #select wanted columns (decided when we made google sheet file)
+qb_individual <- qb_raw %>% # load data, using here() 
+  # because using same code for R script and quarto wouldnt work
+  select(!c(Age, Lg, G, X1D, Succ., Lng, Y.A, AY.A,
+            Yds.1,QBR, Sk., ANY.A, RushSucc., RushLng))%>% #select wanted columns
+  #(decided when we made google sheet file)
   rename(
     year = Year, # rename the columns to easier understand and make formatting better
     team = Team,
@@ -113,7 +116,8 @@ qb_individual <- qb_raw %>% # load data, using here() because using same code fo
     fumbles = Fmb
   ) %>%
   mutate(
-    pass_yds_points = pass_yds * 0.04, #create the points system for QBs, adding new column
+    pass_yds_points = pass_yds * 0.04, #create the points system for QBs,
+    #adding new column
     pass_td_points = pass_td * 4,
     rushing_yds_points = rushing_yds * 0.1,
     rushing_td_points = rushing_td * 6,
@@ -123,17 +127,20 @@ qb_individual <- qb_raw %>% # load data, using here() because using same code fo
     scrimmage_yds = pass_yds + rushing_yds,
     
     total_points = pass_yds_points + pass_td_points + rushing_yds_points +
-      rushing_td_points + int_points + sack_points + fumble_points #give each qb their amount of points
+      rushing_td_points + int_points + sack_points + fumble_points 
+    #give each qb their amount of points
   ) %>%
-  select(!c(pass_yds_points, pass_td_points, rushing_yds_points, rushing_td_points, int_points, sack_points, fumble_points))
+  select(!c(pass_yds_points, pass_td_points, rushing_yds_points,
+            rushing_td_points, int_points, sack_points, fumble_points))
 # mutate created multiple new columns, so we only want final points
 ```
 
 ```{r}
 #| label: clean-rb-data
 
-rb_individual <- rb_raw %>% #skip 1 row because of formatting issues with google sheetss file
-  select(!c(Age, Lg, G, Succ., Lng, Tgt, Succ..1, Lng.1, Y.Tgt, RRTD)) %>% # get rid of columns we do not want
+rb_individual <- rb_raw %>% #skip 1 row because of formatting issues 
+  select(!c(Age, Lg, G, Succ., Lng, Tgt, Succ..1, Lng.1, Y.Tgt, RRTD)) %>% 
+  # get rid of columns we do not want
   rename(
     year = Season, #rename columns
     team = Team,
@@ -165,9 +172,11 @@ rb_individual <- rb_raw %>% #skip 1 row because of formatting issues with google
     reception_points = receptions * 1,
     fumble_points = fumbles * -1,
     
-    total_points = scrimmage_yds_points + td_points + reception_points + fumble_points # give points for RBs, interceptions and sacks not included
+    total_points = scrimmage_yds_points + td_points + reception_points + fumble_points 
+    # give points for RBs, interceptions and sacks not included
   ) %>%
-  select(!c(scrimmage_yds_points, td_points, reception_points, fumble_points)) #keep only total points
+  select(!c(scrimmage_yds_points, td_points, reception_points, fumble_points)) 
+#keep only total points
 ```
 
 ```{r}
@@ -229,16 +238,20 @@ full_stats <- full_join(individual_stats, team_rankings, by = join_by(year, team
   mutate(
     pass_td = replace_na(pass_td, 0),
     receiving_td = replace_na(receiving_td, 0),
-    percent_tds = (pass_td + rushing_td + receiving_td) / (team_passing_td + team_rushing_td),
+    percent_tds = (pass_td + rushing_td + receiving_td)
+    / (team_passing_td + team_rushing_td),
     percent_yds = scrimmage_yds / team_scrimmage_yds,
     # adjust rb yards and tds by matching means for position
     adj_percent_yds = if_else(position == "RB", percent_yds + 0.36, percent_yds),
     adj_percent_tds = if_else(position == "RB", percent_tds + 0.35, percent_tds),
     # use rank to give points 
-    rank_yds = rank(adj_percent_yds), # players with greater % of yds and tds get more points
+    rank_yds = rank(adj_percent_yds), 
+    # players with greater % of yds and tds get more points
     rank_tds = rank(adj_percent_tds), 
-    rank_def = rank(defense_ppg_allowed), # players with worse defenses get more points
-    team_points = rank_yds + rank_tds + 2*rank_def, # defense is doubled to hold same weight as 2 offensive stats
+    rank_def = rank(defense_ppg_allowed), 
+    # players with worse defenses get more points
+    team_points = rank_yds + rank_tds + 2*rank_def, 
+    # defense is doubled to hold same weight as 2 offensive stats
     # adjust point metric to include team stats
     adj_total_points = total_points + team_points
   )
@@ -269,8 +282,8 @@ metric_data <- full_stats %>%
     # to order by score in the plot
     player = fct_reorder(player, adj_total_points),
     # rank MVPs 1-27 for both metrics for plots
-    metric_rank = min_rank(adj_total_points),
-    AV_rank = min_rank(approx_value)
+    metric_rank = min_rank(desc(adj_total_points)),
+    AV_rank = min_rank(desc(approx_value))
   )
 
 ```
@@ -484,7 +497,7 @@ The first quartile and third quartile provide us with information about the midd
 
 The sample median is one statistic that we can use to describe the center of each distribution. For quarterbacks, the sample median is 332.14 points, while for running backs it is 414.85 points. This represents a difference of 82.71 points between the two positions.
 
-We can use the mean to measure the average individual performance of MVP winners at each position. The mean for quarterbacks is 327.61 points, while it is 411.85 points for running backs. Running backs accumulated approximately 25.71% more individual performance points on average than quarterbacks. One possible explanation for this is that running backs must produce particularly exceptional seasons to win MVP over a quarterback. The MVP award has become more of a "Quarterback Award", meaning that the best quarterback usually wins it rather than the best player. At the same time, it is possible that our scoring weights also contribute to this difference. @tbl-top10_av displays the ten highest ranked MVP seasons according to Approximate Value, and @tbl-top-10-individual displays the ten highest ranked MVP seasons based on individual performance alone.
+We can use the mean to measure the average individual performance of MVP winners at each position. The mean for quarterbacks is 327.61 points, while it is 411.85 points for running backs. Running backs accumulated approximately 25.71% more individual performance points on average than quarterbacks. One possible explanation for this is that running backs must produce particularly exceptional seasons to win MVP over a quarterback. The MVP award has become more of a "Quarterback Award", meaning that the best quarterback usually wins it rather than the best player. At the same time, it is possible that our scoring weights also contribute to this difference. @tbl-top10-av displays the ten highest ranked MVP seasons according to Approximate Value, and @tbl-top10-individual displays the ten highest ranked MVP seasons based on individual performance alone.
 
 ```{r}
 

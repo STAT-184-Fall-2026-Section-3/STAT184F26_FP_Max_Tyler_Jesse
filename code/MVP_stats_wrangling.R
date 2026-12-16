@@ -6,10 +6,10 @@ library(knitr)
 library(ggplot2)
 library(here)
 
-qb_individual <- read.csv(here("data", "MVP_QB_individual.csv")) %>%
-  select(!c(Age, Lg, G, X1D, Succ., Lng, Y.A, AY.A, Yds.1,QBR, Sk., ANY.A, RushSucc., RushLng))%>%
+qb_individual <- read.csv(here("data", "MVP_QB_individual.csv")) %>% # load data, using here() because using same code for R script and quarto wouldnt work
+  select(!c(Age, Lg, G, X1D, Succ., Lng, Y.A, AY.A, Yds.1,QBR, Sk., ANY.A, RushSucc., RushLng))%>% #select wanted columns (decided when we made google sheet file)
   rename(
-    year = Year,
+    year = Year, # rename the columns to easier understand and make formatting better
     team = Team,
     position = Pos,
     games_started = GS,
@@ -40,7 +40,7 @@ qb_individual <- read.csv(here("data", "MVP_QB_individual.csv")) %>%
     fumbles = Fmb
   ) %>%
   mutate(
-    pass_yds_points = pass_yds * 0.04,
+    pass_yds_points = pass_yds * 0.04, #create the points system for QBs, adding new column
     pass_td_points = pass_td * 4,
     rushing_yds_points = rushing_yds * 0.1,
     rushing_td_points = rushing_td * 6,
@@ -50,15 +50,15 @@ qb_individual <- read.csv(here("data", "MVP_QB_individual.csv")) %>%
     scrimmage_yds = pass_yds + rushing_yds,
     
     total_points = pass_yds_points + pass_td_points + rushing_yds_points +
-      rushing_td_points + int_points + sack_points + fumble_points
+      rushing_td_points + int_points + sack_points + fumble_points #give each qb their amount of points
   ) %>%
   select(!c(pass_yds_points, pass_td_points, rushing_yds_points, rushing_td_points, int_points, sack_points, fumble_points))
+  # mutate created multiple new columns, so we only want final points
   
-  
-rb_individual <- read.csv(here("data", "MVP_RB_individual.csv"), header = TRUE, skip = 1) %>%
-  select(!c(Age, Lg, G, Succ., Lng, Tgt, Succ..1, Lng.1, Y.Tgt, RRTD)) %>%
+rb_individual <- read.csv(here("data", "MVP_RB_individual.csv"), header = TRUE, skip = 1) %>% #skip 1 row because of formatting issues with google sheetss file
+  select(!c(Age, Lg, G, Succ., Lng, Tgt, Succ..1, Lng.1, Y.Tgt, RRTD)) %>% # get rid of columns we do not want
   rename(
-    year = Season,
+    year = Season, #rename columns
     team = Team,
     position = Pos,
     games_started = GS,
@@ -88,13 +88,13 @@ rb_individual <- read.csv(here("data", "MVP_RB_individual.csv"), header = TRUE, 
     reception_points = receptions * 1,
     fumble_points = fumbles * -1,
     
-    total_points = scrimmage_yds_points + td_points + reception_points + fumble_points
+    total_points = scrimmage_yds_points + td_points + reception_points + fumble_points # give points for RBs, interceptions and sacks not included
   ) %>%
-  select(!c(scrimmage_yds_points, td_points, reception_points, fumble_points))
+  select(!c(scrimmage_yds_points, td_points, reception_points, fumble_points)) #keep only total points
   
-team_rankings <- read.csv(here("data", "team_rankings.csv")) %>%
+team_rankings <- read.csv(here("data", "team_rankings.csv")) %>% #load team rankings
   rename(
-    year = Year,
+    year = Year, #rename columns to be consistent and to prepare for joining
     position = Pos,
     name = Player,
     team = Team,

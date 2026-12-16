@@ -452,9 +452,15 @@ ggplot(
 
 Our metric and Approximate Value appear to have a positive linear relationship. Players with higher scores in our metric tend to have higher approximate value, and vice versa. It is certainly not a perfect relationship; there is a good amount of variance between the two metrics. The Pearson correlation coefficient is calculated to be 0.6304. This displays a moderately strong relationship between our metric and AV.
 
+{{< pagebreak >}}
+
 ## Conclusion
 
-{{< pagebreak >}}
+Through our analysis of the 27 NFL MVPs since 2000, we determined that LaDanian Tomlinson had the most valuable season out of anyone when he won the award in 2006. He was followed up by Marshall Faulk in 2000 and then by Patrick Mahomes in 2018. By incorporating both individual production and overall team performance, our metric provided a measure of value that considers both the player's statistical acheivments and their overall contribution relative to the team around them.
+
+When comparing our own metric to Pro Football Reference's Approximate Value (AV), we found both similarities and differences. As described earlier, our metric and approximate value agreed on the ends of the spectrum, LaDanian Tomlinson at the top, Steve McNair at the bottom, with some disagreements in the middle. These differences highlight how different methods of measuring value can lead to different conclusions.
+
+Although our metric provides an alternative approach, there are some limitations. First, our scoring system is not perfect, there is much discourse about which fantasy football scoring system is best. Some people love point-per-reception scoring, while some swear against it. Because of this, our system seemed to favor running backs, which on average scored more than the quarterbacks. Furthermore, the game of football, especially in the NFL, is always changing. Changes to rules, play style, and strategies were not directly accounted for. Future analysis could address this by changing scoring weights, or even using players that did not win the MVP.
 
 ## Code Appendix
 

@@ -85,7 +85,7 @@ Even though individual stats are very important with a question like ours, they 
 
 The offensive stats measure how dependent a team's offensive success was on its MVP. A player with a higher percentage is more valuable in our metric.
 
-In the NFL, and football in general, quarterbacks are responsible for a greater percentage of a team's total yards and touchdowns than running backs. To account for this difference, we calculated the average percentages for each position, and adjusted accordingly. Doing this, running backs received a 36 percent adjustment for yards and 31 percent for touchdowns. This was done to make quarterbacks and running backs more comparable.
+In the NFL, and football in general, quarterbacks are responsible for a greater percentage of a team's total yards and touchdowns than running backs. To account for this difference, we calculated the average percentages for each position, and adjusted accordingly. Doing this, running backs received a 36 percent adjustment for yards and 35 percent for touchdowns. This was done to make quarterbacks and running backs more comparable.
 
 As for the defensive stat, the players with the weaker defense, that is allowing more points per game, received more points under our metric.
 
@@ -216,6 +216,131 @@ The sample median is one statistic that we can use to describe the center of eac
 We can use the mean to measure the average individual performance of MVP winners at each position. The mean for quarterbacks is 327.61 points, while it is 411.85 points for running backs. Therefore, running backs accumulated approximately 25.71% more individual performance points on average than quarterbacks.
 
 ## Results
+
+The creation of our metric and analysis resulted in a ranking for all 27 NFL MVP's from 2000-2025. Players are ranked from most to least valuable based on their score using our metric.
+
+#### Bar Plot of MVP's by Metric Score
+
+To visualize each MVP's score by our metric, we can use a bar plot to compare each player and see the overall ranking of MVP's by their value.
+
+```{r}
+#| label: fig-metric-barplot
+#| fig-cap: "NFL MVPs by Metric Score"
+#| fig-align: center
+#| fig-alt: "A bar plot displaying each MVP and their score from the metric, ordered from greatest to least. The plot shows the the most valuable MVP seasons by our metric were 2006 LaDanian Tomlinson, 2000 Marshall Faulk, and 2018 Patrick Mahomes."
+#| fig-width: 3
+#| fig-height: 7
+#| echo: false
+
+ggplot(
+  data = metric_data,
+  mapping = aes(
+    x = adj_total_points,
+    y = player
+  )) +
+  geom_col(fill = "navy") +
+  labs(
+    title = "Most Valuable NFL MVPs (2000-2025)",
+    x = "Metric Score",
+    y = "Player"
+  ) +
+  theme(
+    panel.background = element_blank(),
+    axis.line = element_line(),
+    text =  element_text(size = 12),
+    axis.text = element_text(color = "black")
+  )
+```
+
+Ladainian Tomlinson in 2006 is scored to be the most valuable MVP. He is followed by fellow running back Marshall Faulk in 2000. The most valuable quarterback is Patrick Mahomes in 2018. 2011 Aaron Rodgers ranks fourth, and Mahomes' 2022 season ranks fifth. The least valuable MVP by our metric is 2003 Steve McNair.
+
+####Segment Plot Comparing Our Metric and AV
+
+Pro Football Reference has its own way of measuring value for each player, which is its Approximate Value (AV) statistic. AV is measured for skill position players mainly by the amount of yards a player gained relative to their team. [Further information about Approximate Value can be read here.](https://www.pro-football-reference.com/about/approximate_value.htm)
+
+Since our metric accomplishes a similar goal as AV, it is an good idea to compare the two measures. Below is a plot displaying each MVP's ranking in both our metric and AV. Players are ranked only among each other, 1-27, with the player ranked 1st having the greatest score. The difference in the two metrics can be seen by the length of the line between the two points.
+
+```{r}
+#| label: fig-metric-vs-AV-plot
+#| fig-cap: "Metric Score vs. AV for NFL MVPs"
+#| fig-align: center
+#| fig-alt: "A segment plot displaying each NFL MVP's rank by their metric score and approximate value. The difference in ranking for each player between the two values is shown. LaDainian Tomlinson is first in both metrics. 2001 Kurt Warner and 2020 Aaron Rodgers had the largest gap in the two metrics."
+#| fig-width: 3
+#| fig-height: 7
+#| echo: false
+
+# create segment plot displaying difference in our metric and AV for each player
+ggplot(
+  data = metric_data,
+  mapping = aes(
+  x = metric_rank,
+  y = player,
+  xend = AV_rank,
+  yend = player
+)) +
+  geom_segment() +
+  # manually select colors for each score
+  scale_color_manual(values = c("Metric Score" = "navy", "Approximate Value" = "red")) +
+  geom_point(aes(x = metric_rank, color = "Metric Score")) +
+  geom_point(aes(x = AV_rank, color = "Approximate Value")) +
+  # manually select axis labels
+  scale_x_continuous(breaks = c(0,6,12,18,24)) +
+  labs(
+    x = "Rank",
+    y = "Player",
+    color = "",
+    title = "Rank in Metric Score and Approximate Value by MVP"
+  ) +
+  theme(
+    panel.background = element_blank(),
+    axis.line = element_line(),
+    text =  element_text(size = 12),
+    axis.text = element_text(color = "black"),
+    legend.text = element_text(size = 10)
+  )
+```
+
+AV is in agreement with our metric that 2006 Ladainian Tomlinson was the most valuable MVP, and that 2003 Steve McNair was the least valuable MVP. However, many differences can be seen in the middle of the rankings.
+
+To start, our metric scored 2000 Marshall Faulk second, while AV has him tied in sixth. AV scores 2019 Lamar Jackson as second-most valuable, while our metric places him tenth. Some of the greatest discrepancies include 2018 Tom Brady and 2001 Kurt Warner. These players were ranked much higher by AV, both tied for 12th. Our metric scored Brady 23rd and Warner 25th. On the other end of the spectrum, 2020 Aaron Rodgers and 2013 Peyton Manning were ranked 4th and 6th by our metric, while by AV they were ranked 16th and 19th respectively.
+
+####Scatter Plot Comparing Our Metric and Approximate Value
+
+To get a better idea about how our metric and AV are related, a scatter plot can be used to model their relationship.
+
+```{r}
+#| label: fig-metric_vs_AV_scatterplot
+#| fig-cap: "Metric Score vs. Approximate Value"
+#| fig-align: center
+#| fig-alt: "A scatterplot displaying the relationship between metric scores and approximate values for MVPs. The plot shows a positive linear relationship, and there appears to be a moderate correlation between the two metrics."
+#| fig-width: 7
+#| fig-height: 3
+#| echo: false
+
+# create scatterplot comparing our metric and AV
+ggplot(
+  data = metric_data,
+  mapping = aes(
+  x = adj_total_points,
+  y = approx_value
+  )
+) +
+  geom_point() +
+  # add trendline
+  geom_smooth(method = "lm", se = FALSE, color = "navy") +
+  labs(
+    x = "Metric Score",
+    y = "Approximate Value",
+    title = "Metric Score vs. Approximate Value"
+  ) +
+  theme(
+    panel.background = element_blank(),
+    axis.line = element_line(),
+    text =  element_text(size = 12)
+  )
+```
+
+Our metric and Approximate Value appear to have a positive linear relationship. Players with higher scores in our metric tend to have higher approximate value, and vice versa. It is certainly not a perfect relationship; there is a good amount of variance between the two metrics. The Pearson correlation coefficient is calculated to be 0.6304. This displays a moderately strong relationship between our metric and AV.
 
 ## Conclusion
 

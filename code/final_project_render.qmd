@@ -296,7 +296,7 @@ We will determine the most valuable MVP based on our own created metric. This me
 
 Based on this idea, we have come up with three research questions:
 
-1.   Which NFL MVP winning season from 2000 to 2025 ranks highest according to our own metric?
+1.  Which NFL MVP winning season from 2000 to 2025 ranks highest according to our own metric?
 
 2.  How do individual performance scores differ between quarterback and running back MVP seasons?
 
@@ -587,6 +587,60 @@ top10_individual %>%
     full_width = FALSE
   )
 ```
+
+Comparing tables 3 and 4, we can see correlations between the Approx. value rankings and our individual performance metric, with 7 of the top 10 mvps being a part of both lists. Most notably, LaDainian Tomlinson's 2006 season appears at the top of both lists, which really pushes him to the front runner of our mos valuable MVP. Despite this, there are some noticeable differences between the rankings, for example, Marshall Faulk's 2000 season ranks second on our individual performance score, but only a tied fifth on the av rankings.
+
+```{r}
+
+#| label: tbl-top10-worst-defenses
+#| tbl-cap: "Top 10 NFL MVPs with the Worst Ranked Team Defenses"
+#| echo: false
+#| warning: false
+#| message: false
+
+top10_worst_defenses <- full_stats %>%
+  arrange(desc(defense_points_rank),
+          desc(defense_ppg_allowed)) %>%
+  slice_head(n = 10) %>%
+  mutate(
+    Rank = min_rank(desc(defense_points_rank)),
+    Player = paste(year, name),
+    defense_ppg_allowed = sprintf("%.2f", defense_ppg_allowed)
+  ) %>%
+  select(
+    Rank,
+    Player,
+    team,
+    position,
+    defense_points_rank,
+    defense_ppg_allowed
+  )
+
+top10_worst_defenses %>%
+  kable(
+    col.names = c(
+      "Rank",
+      "Player",
+      "Team",
+      "Position",
+      "Defensive Rank",
+      "Points Allowed per Game"
+    ),
+    align = c("c", "l", "c", "c", "c", "c"),
+    booktabs = TRUE,
+    row.names = FALSE
+  ) %>%
+  kable_styling(
+    latex_options = c(
+      "striped",
+      "hold_position",
+      "scale_down"
+    ),
+    full_width = FALSE
+  )
+```
+
+To further explore the impact of team performance in finding our most valuable mvp, we ranked the MVP's surrounding defenses by their rank within that year. As seen in the table above, Marshall Faulk's Rams defense was ranked 31st in the league, allowing 29.40 points per game when Marshall Faulk won his mvp in 2000. Faulk is also second in our Individual Performance score rankings, other crossovers are 2013 Peyton Manning, 2018/2022 Patrick Mahomes and 2011 Aaron Rodgers. While we cannot discount a players greatness by how good their defense is, we can take all challenges into account for finding the greatest performer.
 
 ## Results
 

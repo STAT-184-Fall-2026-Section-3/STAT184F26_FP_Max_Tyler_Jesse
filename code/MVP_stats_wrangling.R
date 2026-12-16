@@ -176,7 +176,7 @@ metric_data <- full_stats %>%
     player = fct_reorder(player, adj_total_points),
     # rank MVPs 1-27 for both metrics for plots
     metric_rank = rank(-adj_total_points),
-    AV_rank = rank(-approx_value)
+    AV_rank = min_rank(-approx_value)
          )
 
 
@@ -257,5 +257,8 @@ ggplot(
 # calculate correlation if used in report
 cor(metric_data$approx_value, metric_data$adj_total_points)
 # r = 0.6304
+
+
+
 
   

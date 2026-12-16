@@ -22,16 +22,214 @@ execute:
 ```{r}
 #| label: load-packages
 
+#| Coding Style: Tidyverse Style Guide
+#| https://style.tidyverse.org/
+
 # load packages for data visualization and data wrangling
 library(ggplot2)
-library(dplyr)
-library(tidyr)
 library(tidyverse)
 library(kableExtra)
 library(knitr)
 library(here)
+```
 
-source("MVP_stats_wrangling.R")
+```{r}
+#| label: clean-qb-data
+
+qb_individual <- read.csv(here("data", "MVP_QB_individual.csv")) %>% # load data, using here() because using same code for R script and quarto wouldnt work
+  select(!c(Age, Lg, G, X1D, Succ., Lng, Y.A, AY.A, Yds.1,QBR, Sk., ANY.A, RushSucc., RushLng))%>% #select wanted columns (decided when we made google sheet file)
+  rename(
+    year = Year, # rename the columns to easier understand and make formatting better
+    team = Team,
+    position = Pos,
+    games_started = GS,
+    record = QBrec,
+    num_completions = Cmp,
+    num_attempts = Att,
+    completion_pct = Cmp.,
+    pass_yds = Yds,
+    pass_td = TD,
+    td_pct = TD.,
+    interceptions = Int,
+    interception_pct = Int.,
+    yds_per_completion = Y.C,
+    yds_per_game = Y.G,
+    passer_rating = Rate,
+    sacks_taken = Sk,
+    net_yds_per_attempt = NY.A,
+    fourth_quarter_comebacks = X4QC,
+    game_winning_drives = GWD,
+    approx_value = AV,
+    num_carries = RushAtt,
+    rushing_yds = RushYds,
+    rushing_td = RushTD,
+    rushing_first_downs = Rush1D,
+    yds_per_carry = RushY.A,
+    rushing_yds_per_game = RushY.G,
+    carries_per_game = RushA.G,
+    fumbles = Fmb
+  ) %>%
+  mutate(
+    pass_yds_points = pass_yds * 0.04, #create the points system for QBs, adding new column
+    pass_td_points = pass_td * 4,
+    rushing_yds_points = rushing_yds * 0.1,
+    rushing_td_points = rushing_td * 6,
+    int_points = interceptions * -2,
+    fumble_points = fumbles * -1,
+    sack_points = sacks_taken * -0.5,
+    scrimmage_yds = pass_yds + rushing_yds,
+    
+    total_points = pass_yds_points + pass_td_points + rushing_yds_points +
+      rushing_td_points + int_points + sack_points + fumble_points #give each qb their amount of points
+  ) %>%
+  select(!c(pass_yds_points, pass_td_points, rushing_yds_points, rushing_td_points, int_points, sack_points, fumble_points))
+# mutate created multiple new columns, so we only want final points
+```
+
+```{r}
+#| label: clean-rb-data
+
+rb_individual <- read.csv(here("data", "MVP_RB_individual.csv"), header = TRUE, skip = 1) %>% #skip 1 row because of formatting issues with google sheetss file
+  select(!c(Age, Lg, G, Succ., Lng, Tgt, Succ..1, Lng.1, Y.Tgt, RRTD)) %>% # get rid of columns we do not want
+  rename(
+    year = Season, #rename columns
+    team = Team,
+    position = Pos,
+    games_started = GS,
+    carries = Att,
+    rushing_yds = Yds,
+    rushing_td = TD,
+    rushing_first_downs = X1D,
+    yds_per_carry = Y.A,
+    rushings_yds_per_game = Y.G,
+    carries_per_game = A.G,
+    receptions = Rec,
+    receiving_yds = Yds.1,
+    yds_per_reception = Y.R,
+    receiving_td = TD.1,
+    receiving_first_downs = X1D.1,
+    receptions_per_game = R.G,
+    catch_percentage = Ctch.,
+    touches = Touch,
+    yds_per_touch = Y.Tch,
+    scrimmage_yds = YScm,
+    fumbles = Fmb,
+    approx_value = AV
+  ) %>%
+  mutate(
+    scrimmage_yds_points = scrimmage_yds * 0.1,
+    td_points = (receiving_td + rushing_td) * 6,
+    reception_points = receptions * 1,
+    fumble_points = fumbles * -1,
+    
+    total_points = scrimmage_yds_points + td_points + reception_points + fumble_points # give points for RBs, interceptions and sacks not included
+  ) %>%
+  select(!c(scrimmage_yds_points, td_points, reception_points, fumble_points)) #keep only total points
+```
+
+```{r}
+#| label: clean-team-data
+
+team_rankings <- read.csv(here("data", "team_rankings.csv")) %>% #load team rankings
+  rename(
+    year = Year, #rename columns to be consistent and to prepare for joining
+    position = Pos,
+    name = Player,
+    team = Team,
+    offense_points_rank = Offense.Rank..points.,
+    team_passing_td = Passing.TD,
+    team_passing_yds = Passing.Yards,
+    team_rushing_td = Rushing.TD,
+    team_rushing_yds = Rushing.Yards,
+    points_against = Points.Against,
+    defense_ppg_allowed = Def.PPG,
+    defense_points_rank = Defense.Rank..points.,
+    games = Total.Games,
+    wins = Wins,
+    season_outcome = Playoff.Result..Round.reached.
+  ) %>%
+  mutate(
+    scrimmage_yds = team_passing_yds + team_rushing_yds,
+    # change team names to abbreviations to join data frames
+    team = case_when(
+      team == "Los Angeles Rams" ~ "LAR",
+      team == "Buffalo Bills" ~ "BUF",
+      team == "Baltimore Ravens" ~ "BAL",
+      team == "Kansas City Chiefs" ~ "KAN",
+      team == "Green Bay Packers" ~ "GNB",
+      team == "New England Patriots" ~ "NWE",
+      team == "Atlanta Falcons" ~ "ATL",
+      team == "Carolina Panthers" ~ "CAR",
+      team == "Denver Broncos" ~ "DEN",
+      team == "Minnesota Vikings" ~ "MIN",
+      team == "Indianapolis Colts" ~ "IND",
+      team == "San Diego Chargers" ~ "SDG",
+      team == "Seattle Seahawks" ~ "SEA",
+      team == "Tennessee Titans" ~ "TEN",
+      team == "Oakland Raiders" ~ "OAK",
+      team == "St. Louis Rams" ~ "STL"
+    )
+  )
+
+```
+
+```{r}
+#| label: combine-data
+
+# combine all 3 data frames
+individual_stats <- bind_rows(qb_individual, rb_individual)
+full_stats <- full_join(individual_stats, team_rankings, by = join_by(year, team, position)) %>%
+  rename(
+    "scrimmage_yds" = scrimmage_yds.x,
+    "team_scrimmage_yds" = scrimmage_yds.y
+  ) %>%
+  mutate(
+    pass_td = replace_na(pass_td, 0),
+    receiving_td = replace_na(receiving_td, 0),
+    percent_tds = (pass_td + rushing_td + receiving_td) / (team_passing_td + team_rushing_td),
+    percent_yds = scrimmage_yds / team_scrimmage_yds,
+    # adjust rb yards and tds by matching means for position
+    adj_percent_yds = if_else(position == "RB", percent_yds + 0.36, percent_yds),
+    adj_percent_tds = if_else(position == "RB", percent_tds + 0.35, percent_tds),
+    # use rank to give points 
+    rank_yds = rank(adj_percent_yds), # players with greater % of yds and tds get more points
+    rank_tds = rank(adj_percent_tds), 
+    rank_def = rank(defense_ppg_allowed), # players with worse defenses get more points
+    team_points = rank_yds + rank_tds + 2*rank_def, # defense is doubled to hold same weight as 2 offensive stats
+    # adjust point metric to include team stats
+    adj_total_points = total_points + team_points
+  )
+```
+
+```{r}
+#| label: position-means
+
+# to standardize qb and rb percentages, since qbs will have more yds and tds than rbs
+means_full_stats <- full_stats %>%
+  group_by(position) %>%
+  summarise(
+    mean_pct_tds = mean(percent_tds),
+    mean_pct_yds = mean(percent_yds)
+  )
+```
+
+```{r}
+#| label: calculate-metric
+
+# simple data frame to view difference in individual points and points including team stats
+metric_data <- full_stats %>%
+  select(year, team, position, name, total_points, adj_total_points, approx_value) %>%
+  mutate(diff = adj_total_points - total_points) %>%
+  # combine year and name for plot
+  unite(player, year, name, sep = " ") %>%
+  mutate(
+    # to order by score in the plot
+    player = fct_reorder(player, adj_total_points),
+    # rank MVPs 1-27 for both metrics for plots
+    metric_rank = rank(-adj_total_points),
+    AV_rank = min_rank(-approx_value)
+  )
+
 ```
 
 ## Background
@@ -39,6 +237,26 @@ source("MVP_stats_wrangling.R")
 We are interested in determining who the most valuable NFL MVP since 2000 is. The Most Valuable Player award in the NFL is determined by a panel of 50 voters from the Associated Press. Members vote based on regular season performance only, and decide by their own interpretation of a player's season.
 
 We will determine the most valuable MVP based on our own created metric. This metric is calculated by a combination of individual and team statistics, which are described in further detail below. We will also compare our metric to Pro Football Reference's Approximate Value (AV) metric, which assigns a number to a player based on their contribution to their team over a season.
+
+Based on this idea, we have come up with three research questions:
+
+1.   Which NFL MVP winning season from 2000 to 2025 ranks highest according to our own metric?
+
+2.  How do individual performance scores differ between quarterback and running back MVP seasons?
+
+3.  How closely does our metric agree with Pro Football Reference's metric of Approximate Value?
+
+## Data Provenance
+
+**Collecting Data**
+
+We collected our data from Pro Football Reference, which gets its data on NFL players, games, and seasons from the league itself. In multiple Google Sheets files, we compiled data from player regular season statistics and team statistics from the same year the player won the MVP award. We took data from the years 2000 to 2025, by copying it into Google Sheets because of a bot detection system not allowing us to scrape directly from the website. In our data frames, each case is made up by a year. The columns include the name of the player who won MVP that year, the position they play, and varying statistics about individual performance, or about the performance of the rest of the team in that year.
+
+**FAIR and CARE Principles**
+
+The data we used in this project was evaluated using the FAIR principles of findability, accessibility, interoperability, and reusability. We believe our data meets all of these principles. Our data is findable because all of the individual and team stats are found on Pro Football Reference, the sources documented in our references. The data is accessible through the website, Pro Football Reference is completely free to use, making their money from ads on the website. Our data is interoperable because it is stored in csv files with standard variable names, meaning it can be easily used in different software programs. Finally, the data is reusable because we documented our sources, data wrangling, analysis techniques, and scoring system.
+
+As for the CARE principles of collective benefit, authority to control, responsibility, and ethics, our project provides a collective benefit by analyzing NFL player performance in a new way that could be useful to fans or other sports entities. We recognize the authority of the data providers by crediting their work. We demonstrate responsibility by documenting our decisions in our analysis and by recognizing the limitations of it. Finally, we address ethics by recognizing that our metric is subjective, and should not be considered a final judgement of any of these players' ability when it comes to playing football.
 
 ## Methodology
 
@@ -50,7 +268,7 @@ To start the process, we combined three data sets, two containing individual sta
 
 To evaluate individual performance, we developed a point system similar to, but not identical to fantasy football point-per-reception scoring. With this system, players are rewarded for production, and penalized for things that negatively impact their team, like fumbles and interceptions.
 
-The following table describes the scoring system:
+@tbl-scoring describes the scoring system:
 
 ```{r}
 #| label: tbl-scoring
@@ -74,7 +292,7 @@ scoring <- data.frame(
 kable(scoring)
 ```
 
-Fantasy football was the inspiration, but we did not want to copy everything, so we added some extra changes, like using sacks taken, and fumbles instead of fumbles lost.
+Fantasy football was the inspiration, but we did not want to copy everything, so we added some extra changes, like using sacks taken, and fumbles instead of fumbles lost. We decided to take away points for sacks taken because some sacks can be blamed on the quarterback for multiple reasons like holding onto the ball too long. We fused fumbles instead of fumbles lost because on the pages where we found our data, fumbles was the only stat provided. Trying to find fumbles lost for each player would add many unnecessary sources and more data wrangling.
 
 The sum of these points give us a individual performance score for each player, providing us with an initial measure of value based on production.
 
@@ -90,7 +308,7 @@ Even though individual stats are very important with a question like ours, they 
 
 The offensive stats measure how dependent a team's offensive success was on its MVP. A player with a higher percentage is more valuable in our metric.
 
-In the NFL, and football in general, quarterbacks are responsible for a greater percentage of a team's total yards and touchdowns than running backs. To account for this difference, we calculated the average percentages for each position, and adjusted accordingly. Doing this, running backs received a 36 percent adjustment for yards and 35 percent for touchdowns. This was done to make quarterbacks and running backs more comparable.
+In the NFL, and football in general, quarterbacks are responsible for a greater percentage of a team's total yards and touchdowns than running backs. To account for this difference, we calculated the average percentages for each position, and adjusted accordingly. Doing this, running backs received a 36 percent adjustment for yards and 35 percent for touchdowns by adding values of 0.36 and 0.35 to the running backs' percent of team yards and percent of team touchdowns stats. This was done to make running backs and quarterbacks more easily comparable.
 
 As for the defensive stat, the players with the weaker defense, that is allowing more points per game, received more points under our metric.
 
@@ -143,19 +361,18 @@ ggplot(
   )
 ```
 
-The table above, Individual Performance Scores by Position, shown through a side-by-side box plot. Running backs are shown here to have a higher individual score on average than the quarterbacks. Additionally, the highest individual performance score for a running back exceeds the highest score for a quarterback. Neither position is shown to have an outlier.
+Individual Performance Scores by Position is shown through a side-by-side box plot in figure 1. Running backs are shown here to have a higher individual score on average than the quarterbacks. Additionally, the highest individual performance score for a running back exceeds the highest score for a quarterback. Neither position is shown to have an outlier.
 
 In addition to using data visualizations, we calculated several descriptive statistics for the individual performance scores by position, as displayed in the table below, Summary Statistics for Individual Performance Scores by Position. These statistics provide us with a better understanding of the variations within the Individual Performance Scores.
 
 ```{r}
 
 #| label: tbl-individual-summary
-#| tbl-cap: "Summary Statistics for Individual Performance Scores by Position"
 #| echo: false
 
 # Function to calculate descriptive statistics
 summary_statistics <- function(x) {
-  c(
+  statistics <- c(
     length(x),
     min(x),
     quantile(x, 0.25, names = FALSE),
@@ -166,6 +383,7 @@ summary_statistics <- function(x) {
     mean(x),
     sd(x)
   )
+  return(statistics)
 }
 
 # Calculate individual summary statistics
@@ -192,13 +410,22 @@ individual_summary <- data.frame(
 # Format numerical values to two decimal places
 individual_summary <- individual_summary %>%
   mutate(
-    QB = sprintf("%.2f", QB),
-    RB = sprintf("%.2f", RB)
+    QB = if_else(
+      Statistic == "n",
+      sprintf("%.0f", QB),
+      sprintf("%.2f", QB)
+    ),
+    RB = if_else(
+      Statistic == "n",
+      sprintf("%.0f", RB),
+      sprintf("%.2f", RB)
+    ),
   )
 
 # Create polished summary table
 individual_summary %>%
   kable(
+    caption = "Summary Statistics for Individual Performance Scores by Position",
     align = c("l", "c", "c"),
     booktabs = TRUE
   ) %>%
@@ -214,12 +441,11 @@ The first quartile and third quartile provide us with information about the midd
 
 The sample median is one statistic that we can use to describe the center of each distribution. For quarterbacks, the sample median is 332.14 points, while for running backs it is 414.85 points. This represents a difference of 82.71 points between the two positions.
 
-We can use the mean to measure the average individual performance of MVP winners at each position. The mean for quarterbacks is 327.61 points, while it is 411.85 points for running backs. Therefore, running backs accumulated approximately 25.71% more individual performance points on average than quarterbacks.
+We can use the mean to measure the average individual performance of MVP winners at each position. The mean for quarterbacks is 327.61 points, while it is 411.85 points for running backs. Therefore, running backs accumulated approximately 25.71% more individual performance points on average than quarterbacks. We believe this difference is more a fault of how the MVP award works, rather than on our own metric. The MVP award has become more of a "Quarterback Award", meaning that the best quarterback usually wins it rather than the best player. Because of this, we can attribute this difference in running back and quarterback scoring as stemming from the fact that running backs must go above and beyond the standard "great season" to even be considered for the MVP.
 
 ```{r}
 
 #| label: tbl-top10-av
-#| tbl-cap: "Top 10 NFL MVPs Ranked by Approximate Value"
 #| echo: false
 #| warning: false
 #| message: false
@@ -238,6 +464,7 @@ top10_av <- metric_data %>%
 
 top10_av %>%
   kable(
+    caption = "Top 10 NFL MVPs Ranked by Approximate Value",
     col.names = c(
       "Approximate Value",
       "Player",
@@ -262,7 +489,6 @@ top10_av %>%
 ```{r}
 
 #| label: tbl-top10-individual
-#| tbl-cap: "Top 10 NFL MVPs Ranked by Individual Performance Score"
 #| echo: false
 #| warning: false
 #| message: false
@@ -284,12 +510,13 @@ top10_individual <- metric_data %>%
 
 top10_individual %>%
   kable(
+    caption = "Top 10 NFL MVPs Ranked by Individual Performance Score",
     col.names = c(
-      "Metric Rank",
+      "Individual Rank",
       "Player",
       "Team",
       "Position",
-      "Metric Score"
+      "Individual Score"
     ),
     align = c("c", "l", "c", "c", "c", "c"),
     booktabs = TRUE,
@@ -322,6 +549,7 @@ To visualize each MVP's score by our metric, we can use a bar plot to compare ea
 #| fig-height: 6
 #| echo: false
 
+
 ggplot(
   data = metric_data,
   mapping = aes(
@@ -343,7 +571,7 @@ ggplot(
   )
 ```
 
-Ladainian Tomlinson in 2006 is scored to be the most valuable MVP. He is followed by fellow running back Marshall Faulk in 2000. The most valuable quarterback is Patrick Mahomes in 2018. 2011 Aaron Rodgers ranks fourth, and Mahomes' 2022 season ranks fifth. The least valuable MVP by our metric is 2003 Steve McNair.
+Ladainian Tomlinson in 2006 is scored to be the most valuable MVP. He is followed by fellow running back Marshall Faulk in 2000. The most valuable quarterback is Patrick Mahomes in 2018. 2011 Aaron Rodgers ranks sixth, and Mahomes' 2022 season ranks fifth. The least valuable MVP by our metric is 2003 Steve McNair.
 
 #### Segment Plot Comparing Our Metric and AV
 
@@ -412,7 +640,7 @@ ggplot(
 
 AV is in agreement with our metric that 2006 Ladainian Tomlinson was the most valuable MVP, and that 2003 Steve McNair was the least valuable MVP. However, many differences can be seen in the middle of the rankings.
 
-To start, our metric scored 2000 Marshall Faulk second, while AV has him tied in sixth. AV scores 2019 Lamar Jackson as second-most valuable, while our metric places him tenth. Some of the greatest discrepancies include 2018 Tom Brady and 2001 Kurt Warner. These players were ranked much higher by AV, both tied for 12th. Our metric scored Brady 23rd and Warner 25th. On the other end of the spectrum, 2020 Aaron Rodgers and 2013 Peyton Manning were ranked 4th and 6th by our metric, while by AV they were ranked 16th and 19th respectively.
+To start, our metric scored 2000 Marshall Faulk second, while AV has him tied in sixth. AV scores 2019 Lamar Jackson as second-most valuable, while our metric places him tenth. Some of the greatest discrepancies include 2017 Tom Brady and 2001 Kurt Warner. These players were ranked much higher by AV, both tied for 12th. Our metric scored Brady 23rd and Warner 25th. On the other end of the spectrum, 2020 Aaron Rodgers and 2013 Peyton Manning were ranked 7th and 4th by our metric, while by AV they were ranked 16th and tied for 15th respectively.
 
 #### Scatter Plot Comparing Our Metric and Approximate Value
 
@@ -458,7 +686,43 @@ Our metric and Approximate Value appear to have a positive linear relationship. 
 
 Through our analysis of the 27 NFL MVPs since 2000, we determined that LaDanian Tomlinson had the most valuable season out of anyone when he won the award in 2006. He was followed up by Marshall Faulk in 2000 and then by Patrick Mahomes in 2018. By incorporating both individual production and overall team performance, our metric provided a measure of value that considers both the player's statistical acheivments and their overall contribution relative to the team around them.
 
-When comparing our own metric to Pro Football Reference's Approximate Value (AV), we found both similarities and differences. As described earlier, our metric and approximate value agreed on the ends of the spectrum, LaDanian Tomlinson at the top, Steve McNair at the bottom, with some disagreements in the middle. These differences highlight how different methods of measuring value can lead to different conclusions.
+When comparing our own metric to Pro Football Reference's Approximate Value (AV), we found both similarities and differences. As described earlier, our metric and approximate value agreed on the ends of the spectrum, LaDanian Tomlinson at the top, Steve McNair at the bottom, with some disagreements in the middle. These differences highlight how different methods of measuring value can lead to different conclusions. That being said, @tbl-top10-final shows our metric's top 10 seasons, while also including the rank of Pro Football Reference's Approximate Value
+
+```{r}
+#| label: tbl-top10-final
+#| tbl-cap: "Top 10 NFL MVP Season by Final Metric"
+
+#rank MVP seasons by our final metric
+
+top10_final <- metric_data %>%
+  mutate(
+    metric_rank = min_rank(desc(adj_total_points)),
+    av_rank = min_rank(desc(approx_value))
+  ) %>%
+  arrange(metric_rank) %>%
+  slice_head(n = 10) %>%
+  select(
+    Rank = metric_rank,
+    Player = player,
+    Position = position,
+    `Individual Score` = total_points,
+    `Team Points` = diff,
+    `Final Score` = adj_total_points,
+    `AV Rank` = av_rank
+  )
+
+# display the top 10 MVP seasons
+kable(
+  top10_final,
+  digits = 2,
+  booktabs = TRUE,
+  align = c("c", "l", "c", "c", "c", "c", "c")
+) %>%
+  kable_styling(
+    latex_options = c("striped", "hold_position", "scale_down"),
+    full_width = FALSE
+  )
+```
 
 Although our metric provides an alternative approach, there are some limitations. First, our scoring system is not perfect, there is much discourse about which fantasy football scoring system is best. Some people love point-per-reception scoring, while some swear against it. Because of this, our system seemed to favor running backs, which on average scored more than the quarterbacks. Furthermore, the game of football, especially in the NFL, is always changing. Changes to rules, play style, and strategies were not directly accounted for. Future analysis could address this by changing scoring weights, or even using players that did not win the MVP.
 

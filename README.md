@@ -11,12 +11,16 @@ The purpose of this project was to determine which NFL MVP-winning season from 2
 ## Key Findings
 
 -LaDainian Tomlinson's 2006 season ranked first in both our metric and AV, followed by Marshall Faulk in 2000 and Patrick Mahomes in 2018
--Steve McNair in 2003 was found to be the least valuable by our metric and by AV
--The remaining rankings other than LaDainian Tomlinson and Steve McNair did not match up as well with AV
--Running backs generally scored higher than quarterbacks in our custom metric
--Our metric had a Pearson correlation of 0.6304 with Pro Football Reference's Approximate Value
--Different approaches to measuring player value can produce very different results and final rankings
 
+-Steve McNair in 2003 was found to be the least valuable by our metric and by AV
+
+-The remaining rankings other than LaDainian Tomlinson and Steve McNair did not match up as well with AV
+
+-Running backs generally scored higher than quarterbacks in our custom metric
+
+-Our metric had a Pearson correlation of 0.6304 with Pro Football Reference's Approximate Value
+
+-Different approaches to measuring player value can produce very different results and final rankings
 
 ## Project Guidelines 
 

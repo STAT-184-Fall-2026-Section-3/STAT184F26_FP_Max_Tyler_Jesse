@@ -82,10 +82,12 @@ colSums(is.na(team_raw))
 qb_individual <- qb_raw %>% # load data, using here() 
   # because using same code for R script and quarto wouldnt work
   select(!c(Age, Lg, G, X1D, Succ., Lng, Y.A, AY.A,
-            Yds.1,QBR, Sk., ANY.A, RushSucc., RushLng))%>% #select wanted columns
+            Yds.1,QBR, Sk., ANY.A, RushSucc., RushLng))%>% 
+  #select wanted columns
   #(decided when we made google sheet file)
   rename(
-    year = Year, # rename the columns to easier understand and make formatting better
+    year = Year, 
+    #rename the columns to easier understand and make formatting better
     team = Team,
     position = Pos,
     games_started = GS,
@@ -172,10 +174,12 @@ rb_individual <- rb_raw %>% #skip 1 row because of formatting issues
     reception_points = receptions * 1,
     fumble_points = fumbles * -1,
     
-    total_points = scrimmage_yds_points + td_points + reception_points + fumble_points 
+    total_points = scrimmage_yds_points + td_points
+    + reception_points + fumble_points 
     # give points for RBs, interceptions and sacks not included
   ) %>%
-  select(!c(scrimmage_yds_points, td_points, reception_points, fumble_points)) 
+  select(!c(scrimmage_yds_points, td_points,
+            reception_points, fumble_points)) 
 #keep only total points
 ```
 
@@ -184,7 +188,8 @@ rb_individual <- rb_raw %>% #skip 1 row because of formatting issues
 
 team_rankings <- team_raw %>% #load team rankings
   rename(
-    year = Year, #rename columns to be consistent and to prepare for joining
+    year = Year, 
+    #rename columns to be consistent and to prepare for joining
     position = Pos,
     name = Player,
     team = Team,
@@ -230,7 +235,8 @@ team_rankings <- team_raw %>% #load team rankings
 
 # combine all 3 data frames
 individual_stats <- bind_rows(qb_individual, rb_individual)
-full_stats <- full_join(individual_stats, team_rankings, by = join_by(year, team, position)) %>%
+full_stats <- full_join(individual_stats, team_rankings,
+              by = join_by(year, team, position)) %>%
   rename(
     "scrimmage_yds" = scrimmage_yds.x,
     "team_scrimmage_yds" = scrimmage_yds.y
@@ -242,8 +248,10 @@ full_stats <- full_join(individual_stats, team_rankings, by = join_by(year, team
     / (team_passing_td + team_rushing_td),
     percent_yds = scrimmage_yds / team_scrimmage_yds,
     # adjust rb yards and tds by matching means for position
-    adj_percent_yds = if_else(position == "RB", percent_yds + 0.36, percent_yds),
-    adj_percent_tds = if_else(position == "RB", percent_tds + 0.35, percent_tds),
+    adj_percent_yds = if_else(position == "RB",
+                              percent_yds + 0.36, percent_yds),
+    adj_percent_tds = if_else(position == "RB",
+                              percent_tds + 0.35, percent_tds),
     # use rank to give points 
     rank_yds = rank(adj_percent_yds), 
     # players with greater % of yds and tds get more points
@@ -260,7 +268,8 @@ full_stats <- full_join(individual_stats, team_rankings, by = join_by(year, team
 ```{r}
 #| label: position-means
 
-# to standardize qb and rb percentages, since qbs will have more yds and tds than rbs
+# to standardize qb and rb percentages
+#because qbs will have more yds and tds than rbs
 means_full_stats <- full_stats %>%
   group_by(position) %>%
   summarise(
@@ -272,9 +281,11 @@ means_full_stats <- full_stats %>%
 ```{r}
 #| label: calculate-metric
 
-# simple data frame to view difference in individual points and points including team stats
+# simple data frame to view difference
+#in individual points and points including team stats
 metric_data <- full_stats %>%
-  select(year, team, position, name, total_points, adj_total_points, approx_value) %>%
+  select(year, team, position, name, total_points,
+         adj_total_points, approx_value) %>%
   mutate(diff = adj_total_points - total_points) %>%
   # combine year and name for plot
   unite(player, year, name, sep = " ") %>%
@@ -364,7 +375,7 @@ Even though individual stats are very important with a question like ours, they 
 
 The offensive stats measure how dependent a team's offensive success was on its MVP. A player with a higher percentage is more valuable in our metric.
 
-In the NFL, and football in general, quarterbacks are responsible for a greater percentage of a team's total yards and touchdowns than running backs. To account for this difference, we calculated the average percentages for each position, and adjusted accordingly. Doing this, running backs received a 36 percent adjustment for their contribution to team yards and 35 percent for their contribution to team touchdowns. This was done to make running backs and quarterbacks more easily comparable.
+In the NFL, and football in general, quarterbacks are responsible for a greater percentage of a team's total yards and touchdowns than running backs. To account for this difference, we calculated the average percentages for each position, and adjusted accordingly. Doing this, running backs received a 36 percentage point adjustment for their contribution to team yards and 35 percent point for their contribution to team touchdowns. This was done to make running backs and quarterbacks more easily comparable.
 
 As for the defensive stat, the players with the weaker defense, that is allowing more points per game, received more points under our metric.
 
@@ -585,7 +596,7 @@ top10_individual %>%
   )
 ```
 
-Comparing tables 3 and 4, we can see correlations between the Approx. value rankings and our individual performance metric, with 7 of the top 10 mvps being a part of both lists. Most notably, LaDainian Tomlinson's 2006 season appears at the top of both lists, which really pushes him to the front runner of our mos valuable MVP. Despite this, there are some noticeable differences between the rankings, for example, Marshall Faulk's 2000 season ranks second on our individual performance score, but only a tied fifth on the av rankings.
+Comparing tables 3 and 4, we can see correlations between the Approx. value rankings and our individual performance metric, with 7 of the top 10 MVPs being a part of both lists. Most notably, LaDainian Tomlinson's 2006 season appears at the top of both lists, which really pushes him to the front runner of our most valuable MVP. Despite this, there are some noticeable differences between the rankings, for example, Marshall Faulk's 2000 season ranks second on our individual performance score, but only a tied fifth on the AV rankings.
 
 ```{r}
 #| label: tbl-top10-worst-defenses
@@ -636,7 +647,7 @@ top10_worst_defenses %>%
   )
 ```
 
-To further explore the impact of team performance in finding our most valuable mvp, we ranked the MVP's surrounding defenses by their rank within that year. As seen in the table above, Marshall Faulk's Rams defense was ranked 31st in the league, allowing 29.40 points per game when Marshall Faulk won his mvp in 2000. Faulk is also second in our Individual Performance score rankings, other crossovers are 2013 Peyton Manning, 2018/2022 Patrick Mahomes and 2011 Aaron Rodgers. While we cannot discount a players greatness by how good their defense is, we can take all challenges into account for finding the greatest performer.
+To further explore the impact of team performance in finding our most valuable mvp, we ranked the MVP's surrounding defenses by their rank within that year. As seen in Table 5, Marshall Faulk's Rams defense was ranked 31st in the league, allowing 29.40 points per game when Marshall Faulk won his mvp in 2000. Faulk is also second in our Individual Performance score rankings, other crossovers are 2013 Peyton Manning, 2018/2022 Patrick Mahomes and 2011 Aaron Rodgers. While we cannot discount a player's greatness by how good their defense is, we can take all challenges into account for finding the greatest performer.
 
 ## Results
 
@@ -744,7 +755,7 @@ ggplot(
 
 AV is in agreement with our metric that 2006 LaDainian Tomlinson was the most valuable MVP, and that 2003 Steve McNair was the least valuable MVP. However, many differences can be seen in the middle of the rankings.
 
-To start, our metric scored 2000 Marshall Faulk second, while AV has him tied in sixth. AV scores 2019 Lamar Jackson as second-most valuable, while our metric places him tenth. Some of the greatest discrepancies include 2017 Tom Brady and 2001 Kurt Warner. These players were ranked much higher by AV, both tied for 12th. Our metric scored Brady 23rd and Warner 25th. On the other end of the spectrum, 2020 Aaron Rodgers and 2013 Peyton Manning were ranked 7th and 4th by our metric, while by AV they were ranked 16th and tied for 15th respectively.
+To start, our metric scored 2000 Marshall Faulk second, while AV has him tied in fifth. AV scores 2019 Lamar Jackson as second-most valuable, while our metric places him tenth. Some of the greatest discrepancies include 2017 Tom Brady and 2001 Kurt Warner. These players were ranked much higher by AV, both tied for 11th. Our metric scored Brady 23rd and Warner 25th. On the other end of the spectrum, 2020 Aaron Rodgers and 2013 Peyton Manning were ranked 7th and 4th by our metric, while by AV they were ranked 18th and tied for 14th respectively.
 
 #### Scatter Plot Comparing Our Metric and Approximate Value
 
@@ -781,6 +792,15 @@ ggplot(
   )
 ```
 
+```{r}
+#| label: pearson-correlation
+#| echo: false
+#| results: hide
+# calculate correlation if used in report
+cor(metric_data$approx_value, metric_data$adj_total_points)
+# r = 0.6304
+```
+
 Our metric and Approximate Value appear to have a positive linear relationship. Players with higher scores in our metric tend to have higher approximate value, and vice versa. It is certainly not a perfect relationship; there is a good amount of variance between the two metrics. The Pearson correlation coefficient is calculated to be 0.6304. This displays a moderately strong relationship between our metric and AV.
 
 {{< pagebreak >}}
@@ -793,7 +813,7 @@ When comparing our own metric to Pro Football Reference's Approximate Value (AV)
 
 ```{r}
 #| label: tbl-top10-final
-#| tbl-cap: "Top 10 NFL MVP Season by Final Metric"
+#| tbl-cap: "Top 10 NFL MVP Seasons by Final Metric"
 
 #rank MVP seasons by our final metric
 

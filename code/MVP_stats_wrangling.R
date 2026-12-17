@@ -191,7 +191,6 @@ ggplot(
   )) +
   geom_col(fill = "navy") +
   labs(
-    title = "Most Valuable NFL MVPs (2000-2025)",
     x = "Metric Score",
     y = "Player"
   ) +
@@ -221,8 +220,7 @@ ggplot(
   labs(
     x = "Rank",
     y = "Player",
-    color = "",
-    title = "Rank in Metric Score and Approximate Value by MVP"
+    color = ""
   ) +
   theme(
     panel.background = element_blank(),
@@ -246,7 +244,6 @@ ggplot(
   labs(
     x = "Metric Score",
     y = "Approximate Value",
-    title = "Metric Score vs. Approximate Value"
   ) +
   theme(
     panel.background = element_blank(),

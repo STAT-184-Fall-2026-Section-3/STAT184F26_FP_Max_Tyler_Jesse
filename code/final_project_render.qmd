@@ -422,8 +422,8 @@ ggplot(
 In addition to using data visualizations, we calculated several descriptive statistics for the individual performance scores by position, as displayed in @tbl-individual-summary, Summary Statistics for Individual Performance Scores by Position. These statistics provide us with a better understanding of the variations within the Individual Performance Scores.
 
 ```{r}
-
 #| label: tbl-individual-summary
+#| tbl-cap: "Summary Statistics for Individual Performance Scores by Position"
 #| echo: false
 
 # Function to calculate descriptive statistics
@@ -481,7 +481,6 @@ individual_summary <- individual_summary %>%
 # Create polished summary table
 individual_summary %>%
   kable(
-    caption = "Summary Statistics for Individual Performance Scores by Position",
     align = c("l", "c", "c"),
     booktabs = TRUE
   ) %>%
@@ -500,8 +499,8 @@ The sample median is one statistic that we can use to describe the center of eac
 We can use the mean to measure the average individual performance of MVP winners at each position. The mean for quarterbacks is 327.61 points, while it is 411.85 points for running backs. Running backs accumulated approximately 25.71% more individual performance points on average than quarterbacks. One possible explanation for this is that running backs must produce particularly exceptional seasons to win MVP over a quarterback. The MVP award has become more of a "Quarterback Award", meaning that the best quarterback usually wins it rather than the best player. At the same time, it is possible that our scoring weights also contribute to this difference. @tbl-top10-av displays the ten highest ranked MVP seasons according to Approximate Value, and @tbl-top10-individual displays the ten highest ranked MVP seasons based on individual performance alone.
 
 ```{r}
-
 #| label: tbl-top10-av
+#| tbl-cap: "Top 10 NFL MVPs Ranked by Approximate Value"
 #| echo: false
 #| warning: false
 #| message: false
@@ -520,7 +519,6 @@ top10_av <- metric_data %>%
 
 top10_av %>%
   kable(
-    caption = "Top 10 NFL MVPs Ranked by Approximate Value",
     col.names = c(
       "Approximate Value",
       "Player",
@@ -543,8 +541,8 @@ top10_av %>%
 ```
 
 ```{r}
-
 #| label: tbl-top10-individual
+#| tbl-cap: "Top 10 NFL MVPs Ranked by Individual Performance Score"
 #| echo: false
 #| warning: false
 #| message: false
@@ -566,7 +564,6 @@ top10_individual <- metric_data %>%
 
 top10_individual %>%
   kable(
-    caption = "Top 10 NFL MVPs Ranked by Individual Performance Score",
     col.names = c(
       "Individual Rank",
       "Player",
@@ -591,7 +588,6 @@ top10_individual %>%
 Comparing tables 3 and 4, we can see correlations between the Approx. value rankings and our individual performance metric, with 7 of the top 10 mvps being a part of both lists. Most notably, LaDainian Tomlinson's 2006 season appears at the top of both lists, which really pushes him to the front runner of our mos valuable MVP. Despite this, there are some noticeable differences between the rankings, for example, Marshall Faulk's 2000 season ranks second on our individual performance score, but only a tied fifth on the av rankings.
 
 ```{r}
-
 #| label: tbl-top10-worst-defenses
 #| tbl-cap: "Top 10 NFL MVPs with the Worst Ranked Team Defenses"
 #| echo: false
@@ -669,7 +665,6 @@ ggplot(
 ) +
   geom_col(fill = "navy") +
   labs(
-    title = "Most Valuable NFL MVPs (2000-2025)",
     x = "Metric Score",
     y = "Player"
   ) +
@@ -687,10 +682,10 @@ LaDainian Tomlinson in 2006 is scored to be the most valuable MVP. He is followe
 
 Pro Football Reference has its own way of measuring value for each player, which is its Approximate Value (AV) statistic. AV is measured for skill position players mainly by the amount of yards a player gained relative to their team. [Further information about Approximate Value can be read here.](https://www.pro-football-reference.com/about/approximate_value.htm)
 
-Since our metric accomplishes a similar goal as AV, it is a good idea to compare the two measures. @fig-metric_vs_AV_plot displaying each MVPs ranking in both our metric and AV. Players are ranked only among each other, 1-27, with the player ranked 1st having the greatest score. The difference in the two metrics can be seen by the length of the line between the two points.
+Since our metric accomplishes a similar goal as AV, it is a good idea to compare the two measures. @fig-metric-vs-AV-segment-plot displaying each MVPs ranking in both our metric and AV. Players are ranked only among each other, 1-27, with the player ranked 1st having the greatest score. The difference in the two metrics can be seen by the length of the line between the two points.
 
 ```{r}
-#| label: fig-metric-vs-AV-plot
+#| label: fig-metric-vs-AV-segment-plot
 #| fig-cap: "Metric Score vs. AV for NFL MVPs"
 #| fig-align: center
 #| fig-alt: "A segment plot comparing each NFL MVPs ranking by metric score and Approximate Value."
@@ -736,8 +731,7 @@ ggplot(
   labs(
     x = "Rank",
     y = "Player",
-    color = "",
-    title = "Rank in Metric Score and Approximate Value by MVP"
+    color = ""
   ) +
   theme(
     panel.background = element_blank(),
@@ -754,10 +748,10 @@ To start, our metric scored 2000 Marshall Faulk second, while AV has him tied in
 
 #### Scatter Plot Comparing Our Metric and Approximate Value
 
-@fig-metric_vs_AV_scatterplot illustrates the relationship between our metric and AV.
+@fig-metric-vs-AV-scatterplot illustrates the relationship between our metric and AV.
 
 ```{r}
-#| label: fig-metric_vs_AV_scatterplot
+#| label: fig-metric-vs-AV-scatterplot
 #| fig-cap: "Metric Score vs. Approximate Value"
 #| fig-align: center
 #| fig-alt: "A scatterplot displaying the relationship between metric scores and approximate values for MVPs. The plot shows a positive linear relationship, and there appears to be a moderate correlation between the two metrics."
@@ -779,7 +773,6 @@ ggplot(
   labs(
     x = "Metric Score",
     y = "Approximate Value",
-    title = "Metric Score vs. Approximate Value"
   ) +
   theme(
     panel.background = element_blank(),
